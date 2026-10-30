@@ -1,0 +1,54 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://w3id.org/amma/v0.7"
+  ],
+  "id": "urn:uuid:7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d",
+  "type": [
+    "VerifiableCredential",
+    "DecisionArtifact"
+  ],
+  "issuer": "https://assurance-one.example/amma",
+  "validFrom": "2026-10-12T14:05:00Z",
+  "validUntil": "2026-10-12T14:05:00Z",
+  "credentialSubject": {
+    "verdict": "NOT_MET",
+    "reasonCodes": [
+      "malformed-request"
+    ],
+    "actionHash": "uEiDTGqU99IG8Gv-x3W1eOLGUdTIfVILNXl0IPbqCdimnOw",
+    "rootHash": "uEiDSSf8sQbY9bj_wB3AmgQSBDYPDgYffTSBtYHWUQ4RpTw",
+    "inputsHash": "uEiCVzvYwQ8oxINnm6UULJA4FqHWqHLETJg6QmFF68N0iXA",
+    "obligationsHash": "uEiCiNh2czNzsvum-pDvCG1OlhrnBTNBg8WCzjq3FFT1jMg",
+    "nonce": "uMZVd5bfhQPQ04syG9zbFHw",
+    "correlationId": "urn:uuid:unknown-EiDTGqU99IG8Gv-x",
+    "evaluationTimestamp": "2026-10-12T14:05:00Z",
+    "conformanceLevel": "networked",
+    "mode": "human-not-present",
+    "operatorRole": "independent",
+    "configurationDigest": "uEiD2UGLz2wGosn8265Uf-xZx9DF6AoO4aSVAcl1IcEc_fg",
+    "delegationChain": {
+      "principal": "urn:amma:party:unknown",
+      "agent": "urn:amma:agent:unknown",
+      "delegationDepth": 1,
+      "scopeConstraints": {
+        "maxAmount": {
+          "amount": "50",
+          "scale": 2,
+          "code": "USD"
+        },
+        "allowedCurrencies": [
+          "USD"
+        ]
+      }
+    }
+  },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "eddsa-jcs-2022",
+    "created": "2026-10-12T14:05:00Z",
+    "verificationMethod": "https://assurance-one.example/amma#test-key-1",
+    "proofPurpose": "assertionMethod",
+    "proofValue": "z3FmJvUh1Gnqw5AsEMKPGTWiv2pa37tjKYCkXcDpArnpSgWRbGLwHhfQmVcY8APc9rdmDnnNk5oY6rMMiLcEzLkmT"
+  }
+}

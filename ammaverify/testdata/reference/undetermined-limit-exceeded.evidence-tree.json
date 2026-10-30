@@ -1,0 +1,33 @@
+[
+  {
+    "nodeHash": "uEiDOnqZXO8-ZzRuPgOYEB6Pk-mymdJsZHOvSlUu_RgWj1w",
+    "leafType": "transaction-input",
+    "content": {
+      "rawRequestDigest": "uEiAujArSS_rvmfcU2CToC0s00QkCmFHVGpCZHqh6vVHe2w"
+    },
+    "disclosureClass": "public"
+  },
+  {
+    "nodeHash": "uEiBlsBXLifYCHZU6ZO0_nezZs-NLQuI8y8-PEkw2ht2GLw",
+    "nodeType": "inputs-branch",
+    "label": "inputs-branch",
+    "childHashes": [
+      "uEiDOnqZXO8-ZzRuPgOYEB6Pk-mymdJsZHOvSlUu_RgWj1w"
+    ]
+  },
+  {
+    "nodeHash": "uEiCiNh2czNzsvum-pDvCG1OlhrnBTNBg8WCzjq3FFT1jMg",
+    "nodeType": "obligations-branch",
+    "label": "obligations-branch",
+    "childHashes": []
+  },
+  {
+    "nodeHash": "uEiDglHXBnILXMoEHPWIYQXUs59ZVssQ3iZshZaI8eNxH7g",
+    "nodeType": "root",
+    "label": "root",
+    "childHashes": [
+      "uEiBlsBXLifYCHZU6ZO0_nezZs-NLQuI8y8-PEkw2ht2GLw",
+      "uEiCiNh2czNzsvum-pDvCG1OlhrnBTNBg8WCzjq3FFT1jMg"
+    ]
+  }
+]

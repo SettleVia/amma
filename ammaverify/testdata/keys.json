@@ -1,0 +1,61 @@
+{
+  "https://treasury-bank.example/amma": [
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "uVJNe4L7M3oonXokWrga6KrHzhqHWMpmQQYEEiOCqW8",
+      "kid": "test-key-1",
+      "use": "sig",
+      "validFrom": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "https://mobile-money.example/amma": [
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "SUKWxCHASLV3HiORLV_9k6jLgbQwNjgZl1OY_f9_slU",
+      "kid": "test-key-1",
+      "use": "sig",
+      "validFrom": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "https://assurance-one.example/amma": [
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "lE58BCgJSVTzaO8Z9pnuqWbfBavAnC12y_mplHkkC5U",
+      "kid": "test-key-1",
+      "use": "sig",
+      "validFrom": "2026-01-01T00:00:00Z"
+    },
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "kid": "test-key-0",
+      "use": "sig",
+      "validFrom": "2025-01-01T00:00:00Z",
+      "retiredAt": "2026-01-01T00:00:00Z",
+      "x": "96mgE-7tk9OPHznqMbp2Q6-lsrI0nDzfQ_-7dunbFHM"
+    }
+  ],
+  "https://assurance-two.example/amma": [
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "HTDo4mkdZD63KrPUOp_4GN4Dh77TYmN7vW8qUDAUu_g",
+      "kid": "test-key-1",
+      "use": "sig",
+      "validFrom": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "https://assurance-three.example/amma": [
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "uVjrzolxW_uBHAl79p4XvCogdOSOOmaJZlRoCNYq2c8",
+      "kid": "test-key-1",
+      "use": "sig",
+      "validFrom": "2026-01-01T00:00:00Z"
+    }
+  ]
+}

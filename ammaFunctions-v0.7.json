@@ -1,0 +1,1619 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://w3id.org/amma/v0.7/functions.json",
+  "title": "AMMA v0.7 Functions",
+  "description": "JSON Schema for the AMMA v0.7 protocol messages and MCP tool templates. Evaluation is the only function that judges; it runs before the action takes place and produces a finding, not an instruction. All other functions read, verify or synchronize. How any system uses a verdict is outside the AMMA standard. Transport and broadcast channels are also outside the standard: these messages can be carried over REST (OpenAPI 3.x), MCP or A2A. Every request and response carries a messageSignature over its JCS form; HTTP bindings also use HTTP Message Signatures (RFC 9421) with the same key. Like the data model, the messages are closed: every member is listed and typed. This schema is informative: the normative rules are in the AMMA v0.7 specification (CG-DRAFT-amma-v0.7-20261030.html).",
+  "$comment": "© 2026 SettleVIA Inc. SPDX-License-Identifier: W3C-20150513. Changes from v0.6: references point to the v0.7 data model; EvidenceLookupResponse returns partyDataEvidence (PartyDataEvidence records), renamed from providerEvidence.",
+  "$defs": {
+    "EvaluationRequest": {
+      "title": "Evaluation Request",
+      "description": "A proposed action, broadcast to every operator on the network. Each operator evaluates it independently and returns an EvaluationResponse. Every field may be seen by every operator, so no field may contain PII.",
+      "type": "object",
+      "required": [
+        "type",
+        "requestId",
+        "correlationId",
+        "nonce",
+        "requestedAt",
+        "mode",
+        "transactionDescriptor",
+        "presentingOperator",
+        "requesterId",
+        "messageSignature"
+      ],
+      "properties": {
+        "type": {
+          "const": "EvaluationRequest"
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uri",
+          "description": "Unique URI for this request (for example a urn:uuid). Used for idempotency."
+        },
+        "correlationId": {
+          "type": "string",
+          "minLength": 16,
+          "description": "Shared by all operators evaluating this action. A new evaluation request is a new action with a new correlationId and nonce."
+        },
+        "nonce": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Nonce"
+        },
+        "requestedAt": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/CanonicalTimestamp",
+          "description": "When the requester made the request, in UTC. Bound by actionHash, and the shared reference time for freshness checks and for the validity of party data. An operator whose own clock differs from it by more than the network's tolerance abstains (UNDETERMINED with request-time-out-of-range)."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "human-present",
+            "human-not-present"
+          ]
+        },
+        "initiation": {
+          "type": "string",
+          "enum": [
+            "human",
+            "agent",
+            "scheduled",
+            "batch"
+          ]
+        },
+        "approval": {
+          "type": "string",
+          "enum": [
+            "human",
+            "policy-automated",
+            "dual-control"
+          ]
+        },
+        "initiator": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Actor"
+        },
+        "transactionDescriptor": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/TransactionDescriptor"
+        },
+        "mandates": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/MandateReference"
+          }
+        },
+        "mandateDocuments": {
+          "type": "array",
+          "description": "OPTIONAL mandate documents (for example AP2 mandates) whose digests appear in mandates. Include a document only if it contains no PII; otherwise the principal's home operator verifies the mandate and supplies the result as party data.",
+          "items": {
+            "type": "object",
+            "required": [
+              "digest",
+              "documentMediaType",
+              "document"
+            ],
+            "properties": {
+              "digest": {
+                "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Digest"
+              },
+              "documentMediaType": {
+                "type": "string",
+                "enum": [
+                  "application/json",
+                  "application/jose",
+                  "application/vc+jwt",
+                  "application/cose"
+                ],
+                "description": "The media type of the mandate as received."
+              },
+              "document": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]+$",
+                "description": "The mandate's bytes exactly as received, base64url without padding. Their digest MUST equal digest. A JSON mandate is carried as the bytes of its JCS form."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "delegationChain": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/DelegationChain"
+        },
+        "codeLists": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/CodeListReferences",
+          "description": "The code lists this action uses where they differ from the network's or the defaults. They are bound by actionHash."
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Reference"
+          }
+        },
+        "relatedDecisions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          },
+          "uniqueItems": true,
+          "description": "Informational citations of earlier decisions. AMMA attaches no semantics to them."
+        },
+        "presentingOperator": {
+          "type": "string",
+          "format": "uri",
+          "description": "The operator that will assemble the Quorum Presentation for this action. Often a home operator of one of the parties."
+        },
+        "requesterId": {
+          "type": "string",
+          "format": "uri",
+          "description": "Opaque reference to the requesting party or system. An operator that does not recognize it resolves it with an IdentityResolutionRequest."
+        },
+        "configurationDigest": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Digest",
+          "description": "The network configuration the requester holds."
+        },
+        "messageSignature": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/MessageSignature"
+        }
+      },
+      "additionalProperties": false
+    },
+    "EvaluationResponse": {
+      "title": "Evaluation Response",
+      "description": "One operator's answer to an EvaluationRequest. It ALWAYS contains a Decision Artifact, whatever the verdict, including NOT_MET for a malformed request and UNDETERMINED when information is missing. A caller treats an operator that the network layer reports as unreachable as UNDETERMINED from that operator.",
+      "type": "object",
+      "required": [
+        "type",
+        "requestId",
+        "decisionArtifact",
+        "logReceipt",
+        "messageSignature"
+      ],
+      "properties": {
+        "type": {
+          "const": "EvaluationResponse"
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "decisionArtifact": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/DecisionArtifact"
+        },
+        "logReceipt": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/LogReceipt",
+          "description": "Proof that the artifact was appended to the operator's log."
+        },
+        "partyDataAttestations": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/PartyDataAttestation"
+          },
+          "description": "From a home operator: the party data it supplied for this action, so the presenting operator can include it with the quorum."
+        },
+        "evaluationDurationMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "messageSignature": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/MessageSignature"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PartyDataRequest": {
+      "title": "Party Data Request",
+      "description": "Sent by an evaluating operator to a party's home operator to obtain the party data its obligations need: values calculated from the party's history and values that rest on outside evidence. The home operator answers every operator with the same attestations, action-bound or reusable. If the home operator is unreachable, obligations that need its data are UNDETERMINED with reason \"party-data-unavailable\"; if it is unreachable for every operator, the Quorum Presentation is NOT_MET with \"home-operator-unavailable\".",
+      "type": "object",
+      "required": [
+        "type",
+        "requestId",
+        "partyId",
+        "actionHash",
+        "correlationId",
+        "partyData",
+        "requesterId",
+        "messageSignature"
+      ],
+      "properties": {
+        "type": {
+          "const": "PartyDataRequest"
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "partyId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "actionHash": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Digest"
+        },
+        "correlationId": {
+          "type": "string",
+          "minLength": 16
+        },
+        "partyData": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "valueType"
+            ],
+            "properties": {
+              "key": {
+                "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Label"
+              },
+              "valueType": {
+                "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/ValueType"
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "The key and valueType of each value requested, as declared by the party-data inputs of the action's obligation definitions."
+        },
+        "requesterId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "messageSignature": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/MessageSignature"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PartyDataResponse": {
+      "title": "Party Data Response",
+      "type": "object",
+      "required": [
+        "type",
+        "requestId",
+        "status",
+        "messageSignature"
+      ],
+      "properties": {
+        "type": {
+          "const": "PartyDataResponse"
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "supplied",
+            "unknown-party",
+            "not-home-operator",
+            "unavailable"
+          ]
+        },
+        "attestations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/PartyDataAttestation"
+          },
+          "description": "The attestations that carry the requested values: an attestation bound to this action, reusable attestations, or both."
+        },
+        "messageSignature": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/MessageSignature"
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "const": "supplied"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "attestations"
+        ]
+      },
+      "additionalProperties": false
+    },
+    "EvidenceLookupRequest": {
+      "title": "Evidence Lookup Request",
+      "description": "Read-only retrieval of a decision's evidence tree and log receipt. Access depends on the authenticated requester and each node's disclosureClass: public content to anyone who can read the decision; restricted content only to the recipients named in the withheld caveats; confidential content to requesters authorized for it; internal content never (it is released only through an audit). Other nodes are returned as hashes only.",
+      "type": "object",
+      "required": [
+        "type",
+        "requestId",
+        "operatorId",
+        "requesterId",
+        "messageSignature"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "decisionId"
+          ]
+        },
+        {
+          "required": [
+            "rootHash"
+          ]
+        },
+        {
+          "required": [
+            "correlationId"
+          ]
+        }
+      ],
+      "properties": {
+        "type": {
+          "const": "EvidenceLookupRequest"
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "operatorId": {
+          "type": "string",
+          "format": "uri",
+          "description": "The operator whose log is queried."
+        },
+        "decisionId": {
+          "type": "string",
+          "format": "uri",
+          "description": "The id of a Decision Artifact."
+        },
+        "rootHash": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Digest"
+        },
+        "correlationId": {
+          "type": "string",
+          "minLength": 16
+        },
+        "requesterId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Levels of the evidence tree to return below the root. Omit for the whole tree."
+        },
+        "includeContent": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether to return leaf content (subject to disclosureClass) or hashes only."
+        },
+        "messageSignature": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/MessageSignature"
+        }
+      },
+      "additionalProperties": false
+    },
+    "EvidenceLookupResponse": {
+      "title": "Evidence Lookup Response",
+      "type": "object",
+      "required": [
+        "type",
+        "requestId",
+        "status",
+        "messageSignature"
+      ],
+      "properties": {
+        "type": {
+          "const": "EvidenceLookupResponse"
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "found",
+            "access-denied",
+            "not-found"
+          ]
+        },
+        "decisionArtifacts": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/DecisionArtifact"
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/EvidenceTreeNode"
+          }
+        },
+        "obligationDefinitions": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/ObligationDefinition"
+          },
+          "description": "The pinned definitions referenced by the tree, so the decision can be re-evaluated offline."
+        },
+        "methodSources": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/MethodSource"
+          },
+          "description": "The CEL source of the method of every definition returned in obligationDefinitions. REQUIRED whenever obligationDefinitions is present."
+        },
+        "interpretations": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/InterpretationDocument"
+          },
+          "description": "The interpretation document of every definition returned in obligationDefinitions that has one, matching its interpretation.digest."
+        },
+        "codeLists": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/CodeList"
+          },
+          "description": "Every code list the decision used that is not an embedded default, so the decision can be re-checked offline."
+        },
+        "datasets": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Dataset"
+          },
+          "description": "The datasets the decision used, each matching the digest in its dataset-input leaf."
+        },
+        "partyDataAttestations": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/PartyDataAttestation"
+          }
+        },
+        "partyDataEvidence": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/PartyDataEvidence"
+          },
+          "description": "Raw party-data evidence behind evidenceDigest values, returned only to a requester authorized for confidential content and only by the operator that issued the attestation. Each release is logged."
+        },
+        "reviewRecords": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/ReviewRecord"
+          },
+          "description": "The records behind reviewRecordDigest values, returned only to auditors and requesters authorized for confidential content, by the registry that retains them or an operator holding a copy. Each release is logged."
+        },
+        "logReceipts": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/LogReceipt"
+          }
+        },
+        "messageSignature": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/MessageSignature"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "found"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "decisionArtifacts",
+              "logReceipts"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "obligationDefinitions"
+            ]
+          },
+          "then": {
+            "required": [
+              "methodSources"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "AuditQueryRequest": {
+      "title": "Audit Query Request",
+      "description": "Read-only query of an operator's append-only log by time window, entry type, verdict, actor or reference. Supports GovStack audit-trail queries.",
+      "type": "object",
+      "required": [
+        "type",
+        "requestId",
+        "operatorId",
+        "requesterId",
+        "messageSignature"
+      ],
+      "properties": {
+        "type": {
+          "const": "AuditQueryRequest"
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "operatorId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "requesterId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "fromTime": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/DateTimeStamp"
+        },
+        "toTime": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/DateTimeStamp"
+        },
+        "entryTypes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "decision-artifact",
+              "party-data-attestation",
+              "network-configuration",
+              "signed-tree-head"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "verdicts": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Verdict"
+          },
+          "uniqueItems": true
+        },
+        "actors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          },
+          "uniqueItems": true
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Reference"
+          }
+        },
+        "disclosureClasses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "public",
+              "restricted",
+              "confidential",
+              "internal"
+            ]
+          },
+          "uniqueItems": true,
+          "description": "Classes the auditor asks to receive, internal included: everything an operator records is available in an audit. Each release of non-public content is itself logged by the operator."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000,
+          "default": 100
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "messageSignature": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/MessageSignature"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AuditQueryResponse": {
+      "title": "Audit Query Response",
+      "type": "object",
+      "required": [
+        "type",
+        "requestId",
+        "status",
+        "messageSignature"
+      ],
+      "properties": {
+        "type": {
+          "const": "AuditQueryResponse"
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "found",
+            "access-denied",
+            "none"
+          ]
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "leafIndex",
+              "entryType",
+              "timestamp",
+              "entryDigest"
+            ],
+            "properties": {
+              "leafIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "entryType": {
+                "type": "string",
+                "enum": [
+                  "decision-artifact",
+                  "party-data-attestation",
+                  "network-configuration",
+                  "signed-tree-head"
+                ]
+              },
+              "timestamp": {
+                "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/DateTimeStamp"
+              },
+              "entryDigest": {
+                "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Digest"
+              },
+              "entry": {
+                "type": "object",
+                "description": "The logged artifact, if disclosure allows; its type is given by entryType."
+              },
+              "logReceipt": {
+                "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/LogReceipt"
+              }
+            },
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "entryType": {
+                      "const": "decision-artifact"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "entry": {
+                      "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/DecisionArtifact"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "entryType": {
+                      "const": "party-data-attestation"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "entry": {
+                      "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/PartyDataAttestation"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "entryType": {
+                      "const": "network-configuration"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "entry": {
+                      "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/NetworkConfiguration"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "entryType": {
+                      "const": "signed-tree-head"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "entry": {
+                      "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/SignedTreeHead"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "signedTreeHead": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/SignedTreeHead"
+        },
+        "nextCursor": {
+          "type": "string"
+        },
+        "messageSignature": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/MessageSignature"
+        }
+      },
+      "additionalProperties": false
+    },
+    "LogConsistencyRequest": {
+      "title": "Log Consistency Request",
+      "description": "Requests an RFC 9162 consistency proof between two sizes of an operator's log, so auditors and peer operators can confirm the log is append-only.",
+      "type": "object",
+      "required": [
+        "type",
+        "requestId",
+        "operatorId",
+        "fromTreeSize",
+        "toTreeSize",
+        "requesterId",
+        "messageSignature"
+      ],
+      "properties": {
+        "type": {
+          "const": "LogConsistencyRequest"
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "operatorId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "fromTreeSize": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "toTreeSize": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "requesterId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "messageSignature": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/MessageSignature"
+        }
+      },
+      "additionalProperties": false
+    },
+    "LogConsistencyResponse": {
+      "title": "Log Consistency Response",
+      "type": "object",
+      "required": [
+        "type",
+        "requestId",
+        "consistencyProof",
+        "fromTreeHead",
+        "toTreeHead",
+        "messageSignature"
+      ],
+      "properties": {
+        "type": {
+          "const": "LogConsistencyResponse"
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "consistencyProof": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Digest"
+          }
+        },
+        "fromTreeHead": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/SignedTreeHead"
+        },
+        "toTreeHead": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/SignedTreeHead"
+        },
+        "messageSignature": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/MessageSignature"
+        }
+      },
+      "additionalProperties": false
+    },
+    "IdentityResolutionRequest": {
+      "title": "Identity Resolution Request",
+      "description": "Resolves an opaque party or requester identifier against its home operator's registry. Used when an operator receives a requesterId or party id it does not recognize. The response never contains raw PII.",
+      "type": "object",
+      "required": [
+        "type",
+        "requestId",
+        "partyId",
+        "operatorId",
+        "requesterId",
+        "verificationType",
+        "messageSignature"
+      ],
+      "properties": {
+        "type": {
+          "const": "IdentityResolutionRequest"
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "partyId": {
+          "type": "string",
+          "format": "uri",
+          "description": "The opaque identifier to resolve."
+        },
+        "operatorId": {
+          "type": "string",
+          "format": "uri",
+          "description": "The operator asked to resolve it (its home operator, if known)."
+        },
+        "requesterId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "verificationType": {
+          "type": "string",
+          "enum": [
+            "existence",
+            "home-operator",
+            "capability",
+            "status"
+          ]
+        },
+        "messageSignature": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/MessageSignature"
+        }
+      },
+      "additionalProperties": false
+    },
+    "IdentityResolutionResponse": {
+      "title": "Identity Resolution Response",
+      "type": "object",
+      "required": [
+        "type",
+        "requestId",
+        "status",
+        "partyId",
+        "messageSignature"
+      ],
+      "properties": {
+        "type": {
+          "const": "IdentityResolutionResponse"
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "verified",
+            "unverified",
+            "expired",
+            "revoked",
+            "not-found"
+          ]
+        },
+        "partyId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "homeOperator": {
+          "type": "string",
+          "format": "uri"
+        },
+        "partyKind": {
+          "type": "string",
+          "enum": [
+            "person",
+            "organization",
+            "government-unit",
+            "agent",
+            "operator"
+          ]
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Label"
+          },
+          "uniqueItems": true,
+          "description": "What the party can do, as labels, for example \"send\", \"receive\", \"delegate\", \"approve\", \"audit\"."
+        },
+        "jurisdictions": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/JurisdictionCode"
+          },
+          "uniqueItems": true
+        },
+        "verifiedAt": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/DateTimeStamp"
+        },
+        "messageSignature": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/MessageSignature"
+        }
+      },
+      "additionalProperties": false
+    },
+    "OperatorDiscoveryRequest": {
+      "title": "Operator Discovery Request",
+      "description": "A request for an operator's profile. Over HTTP, the profile is served at /.well-known/amma, and an operator that runs UCP MAY also declare AMMA capabilities in its /.well-known/ucp profile.",
+      "type": "object",
+      "required": [
+        "type",
+        "operatorId"
+      ],
+      "properties": {
+        "type": {
+          "const": "OperatorDiscoveryRequest"
+        },
+        "operatorId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "requesterId": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "additionalProperties": false
+    },
+    "OperatorProfile": {
+      "title": "AMMA Operator Profile",
+      "description": "An operator's public profile, shaped like a UCP profile: dated version, reverse-domain capability names, transports, keys as a JWK Set and supported algorithms.",
+      "type": "object",
+      "required": [
+        "type",
+        "profileVersion",
+        "operatorId",
+        "roles",
+        "conformanceLevel",
+        "capabilities",
+        "endpoints",
+        "keys",
+        "supportedHashAlgorithms",
+        "supportedCryptosuites",
+        "configurationDigest"
+      ],
+      "properties": {
+        "type": {
+          "const": "OperatorProfile"
+        },
+        "profileVersion": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Date-based version (YYYY-MM-DD) of the AMMA protocol the profile implements."
+        },
+        "operatorId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "operatorName": {
+          "type": "string"
+        },
+        "roles": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "home",
+              "independent",
+              "presenting"
+            ]
+          },
+          "uniqueItems": true,
+          "description": "Roles the operator can play. An operator is independent for a given action when it is not the home operator of any party to that action."
+        },
+        "conformanceLevel": {
+          "type": "string",
+          "enum": [
+            "standalone",
+            "networked"
+          ]
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "version"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(\\.[a-z0-9_]+)+$",
+                "description": "Reverse-domain capability name, for example \"org.w3id.amma.evaluate\", or a profile capability such as \"org.w3id.amma.checkout\" extending \"dev.ucp.shopping.checkout\"."
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "extends": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(\\.[a-z0-9_]+)+$"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]+(\\.[a-z0-9_]+)+$"
+                    }
+                  }
+                ]
+              },
+              "spec": {
+                "type": "string",
+                "format": "uri"
+              },
+              "schema": {
+                "type": "string",
+                "format": "uri"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "endpoints": {
+          "type": "object",
+          "required": [
+            "evaluate"
+          ],
+          "properties": {
+            "evaluate": {
+              "type": "string",
+              "format": "uri"
+            },
+            "partyData": {
+              "type": "string",
+              "format": "uri"
+            },
+            "lookup": {
+              "type": "string",
+              "format": "uri"
+            },
+            "audit": {
+              "type": "string",
+              "format": "uri"
+            },
+            "consistency": {
+              "type": "string",
+              "format": "uri"
+            },
+            "resolve": {
+              "type": "string",
+              "format": "uri"
+            },
+            "configuration": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "additionalProperties": false
+        },
+        "transports": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "rest",
+              "mcp",
+              "a2a",
+              "embedded"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "keys": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/PublicJwk"
+          },
+          "description": "The operator's public keys, as an RFC 7517 JWK Set, including retired keys. verificationMethod values in this operator's artifacts and messages resolve to these keys; a signature verifies only with a key that was valid when it was made."
+        },
+        "supportedHashAlgorithms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "sha2-256",
+              "sha2-384",
+              "sha2-512"
+            ]
+          },
+          "contains": {
+            "const": "sha2-256"
+          },
+          "uniqueItems": true,
+          "description": "Multihash names. MUST include sha2-256."
+        },
+        "supportedCryptosuites": {
+          "type": "array",
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Cryptosuite"
+          },
+          "contains": {
+            "const": "eddsa-jcs-2022"
+          },
+          "uniqueItems": true,
+          "description": "MUST include eddsa-jcs-2022."
+        },
+        "trustList": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          },
+          "uniqueItems": true,
+          "description": "The operator's copy of the network's synchronized trust list."
+        },
+        "denyList": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          },
+          "uniqueItems": true,
+          "description": "The operator's copy of the network's synchronized deny list."
+        },
+        "configurationDigest": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Digest"
+        },
+        "logId": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ConfigurationSyncRequest": {
+      "title": "Configuration Sync Request",
+      "description": "Part of the network's regular synchronization of its configuration: trust list, deny list, code lists, datasets and jurisdiction groups. The response returns the configuration in force and any already scheduled, so an operator holds each configuration before its effectiveFrom.",
+      "type": "object",
+      "required": [
+        "type",
+        "requestId",
+        "operatorId",
+        "knownVersion",
+        "knownDigest",
+        "messageSignature"
+      ],
+      "properties": {
+        "type": {
+          "const": "ConfigurationSyncRequest"
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "operatorId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "knownVersion": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "knownDigest": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Digest"
+        },
+        "messageSignature": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/MessageSignature"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ConfigurationSyncResponse": {
+      "title": "Configuration Sync Response",
+      "type": "object",
+      "required": [
+        "type",
+        "requestId",
+        "status",
+        "messageSignature"
+      ],
+      "properties": {
+        "type": {
+          "const": "ConfigurationSyncResponse"
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "current",
+            "updated"
+          ]
+        },
+        "configurations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/NetworkConfiguration"
+          },
+          "description": "Every configuration newer than knownVersion that is in force or scheduled: the one in force now and any with a later effectiveFrom, sorted by configurationVersion."
+        },
+        "messageSignature": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/MessageSignature"
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "const": "updated"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "configurations"
+        ]
+      },
+      "additionalProperties": false
+    },
+    "VerdictConflictReport": {
+      "title": "Verdict Conflict Report",
+      "description": "The error message an implementation MUST emit when it observes conflicting determinations (verdicts other than UNDETERMINED, or differing caveats) for one obligation of one action, including a conflicting verdict that arrives after the Quorum Presentation was assembled. It carries the action's identifiers for traceability. It is an error message, not a log entry type; investigation happens outside the standard.",
+      "type": "object",
+      "required": [
+        "type",
+        "reporter",
+        "correlationId",
+        "actionHash",
+        "decisionIds",
+        "detectedAt",
+        "late"
+      ],
+      "properties": {
+        "type": {
+          "const": "VerdictConflictReport"
+        },
+        "reporter": {
+          "type": "string",
+          "format": "uri"
+        },
+        "correlationId": {
+          "type": "string",
+          "minLength": 16
+        },
+        "actionHash": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/Digest"
+        },
+        "decisionIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          },
+          "minItems": 2,
+          "uniqueItems": true,
+          "description": "The ids of the conflicting Decision Artifacts."
+        },
+        "detectedAt": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/DateTimeStamp"
+        },
+        "late": {
+          "type": "boolean",
+          "description": "True when the conflicting verdict arrived after the presenting operator had assembled the Quorum Presentation; the presentation is not changed."
+        },
+        "messageSignature": {
+          "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/MessageSignature"
+        }
+      },
+      "additionalProperties": false
+    },
+    "MCPToolDefinition": {
+      "title": "AMMA MCP Tool Definition Template",
+      "description": "Template for exposing AMMA functions as Model Context Protocol tools. Implementations adapt names to their server; inputSchema and outputSchema follow the message schemas above.",
+      "type": "object",
+      "required": [
+        "name",
+        "description",
+        "inputSchema",
+        "outputSchema"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "$ref"
+          ],
+          "properties": {
+            "$ref": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object",
+          "required": [
+            "$ref"
+          ],
+          "properties": {
+            "$ref": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "MCPTools": {
+      "title": "AMMA MCP Tool Templates",
+      "description": "The standard set of AMMA MCP tools.",
+      "const": [
+        {
+          "name": "amma_evaluate",
+          "description": "Submit a proposed monetary action for deterministic evaluation against its obligations. Returns a signed Decision Artifact with a verdict (MET, MET_WITH_CAVEATS, NOT_MET or UNDETERMINED) and a log receipt. The verdict is a finding about obligations, not an instruction.",
+          "inputSchema": {
+            "$ref": "https://w3id.org/amma/v0.7/functions.json#/$defs/EvaluationRequest"
+          },
+          "outputSchema": {
+            "$ref": "https://w3id.org/amma/v0.7/functions.json#/$defs/EvaluationResponse"
+          }
+        },
+        {
+          "name": "amma_party_data",
+          "description": "Ask a party's home operator for the signed calculated inputs (such as behavioral history checks) that a proposed action's obligations need.",
+          "inputSchema": {
+            "$ref": "https://w3id.org/amma/v0.7/functions.json#/$defs/PartyDataRequest"
+          },
+          "outputSchema": {
+            "$ref": "https://w3id.org/amma/v0.7/functions.json#/$defs/PartyDataResponse"
+          }
+        },
+        {
+          "name": "amma_lookup",
+          "description": "Read the evidence tree, pinned obligation definitions, their CEL method sources, any non-default code lists and the log receipts behind a Decision Artifact. Read-only.",
+          "inputSchema": {
+            "$ref": "https://w3id.org/amma/v0.7/functions.json#/$defs/EvidenceLookupRequest"
+          },
+          "outputSchema": {
+            "$ref": "https://w3id.org/amma/v0.7/functions.json#/$defs/EvidenceLookupResponse"
+          }
+        },
+        {
+          "name": "amma_audit_query",
+          "description": "Query an operator's append-only log by time window, entry type, verdict, actor or reference. Read-only.",
+          "inputSchema": {
+            "$ref": "https://w3id.org/amma/v0.7/functions.json#/$defs/AuditQueryRequest"
+          },
+          "outputSchema": {
+            "$ref": "https://w3id.org/amma/v0.7/functions.json#/$defs/AuditQueryResponse"
+          }
+        },
+        {
+          "name": "amma_log_consistency",
+          "description": "Get a consistency proof showing an operator's log only grew between two sizes.",
+          "inputSchema": {
+            "$ref": "https://w3id.org/amma/v0.7/functions.json#/$defs/LogConsistencyRequest"
+          },
+          "outputSchema": {
+            "$ref": "https://w3id.org/amma/v0.7/functions.json#/$defs/LogConsistencyResponse"
+          }
+        },
+        {
+          "name": "amma_resolve",
+          "description": "Resolve an opaque party or requester identifier against its home operator, without exposing PII.",
+          "inputSchema": {
+            "$ref": "https://w3id.org/amma/v0.7/functions.json#/$defs/IdentityResolutionRequest"
+          },
+          "outputSchema": {
+            "$ref": "https://w3id.org/amma/v0.7/functions.json#/$defs/IdentityResolutionResponse"
+          }
+        },
+        {
+          "name": "amma_discover",
+          "description": "Fetch an AMMA operator's profile: roles, capabilities, endpoints, keys, algorithms and configuration digest.",
+          "inputSchema": {
+            "$ref": "https://w3id.org/amma/v0.7/functions.json#/$defs/OperatorDiscoveryRequest"
+          },
+          "outputSchema": {
+            "$ref": "https://w3id.org/amma/v0.7/functions.json#/$defs/OperatorProfile"
+          }
+        },
+        {
+          "name": "amma_configuration_sync",
+          "description": "Synchronize the network's trust list and deny list.",
+          "inputSchema": {
+            "$ref": "https://w3id.org/amma/v0.7/functions.json#/$defs/ConfigurationSyncRequest"
+          },
+          "outputSchema": {
+            "$ref": "https://w3id.org/amma/v0.7/functions.json#/$defs/ConfigurationSyncResponse"
+          }
+        }
+      ]
+    },
+    "PublicJwk": {
+      "title": "Public JWK",
+      "description": "A public signing key, as an RFC 7517 JWK: an Ed25519 key for eddsa-jcs-2022, or a P-256 or P-384 key for ecdsa-jcs-2019. validFrom and retiredAt are AMMA members: a signature verifies only with a key valid when it was made (validFrom <= created or signedAt < retiredAt).",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kty",
+            "crv",
+            "x",
+            "kid",
+            "validFrom"
+          ],
+          "properties": {
+            "kty": {
+              "const": "OKP"
+            },
+            "crv": {
+              "const": "Ed25519"
+            },
+            "x": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            },
+            "kid": {
+              "type": "string",
+              "minLength": 1
+            },
+            "use": {
+              "const": "sig"
+            },
+            "alg": {
+              "const": "EdDSA"
+            },
+            "validFrom": {
+              "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/DateTimeStamp",
+              "description": "The time from which the operator signs with this key."
+            },
+            "retiredAt": {
+              "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/DateTimeStamp",
+              "description": "The time from which the operator no longer signs with this key. A retired key stays in the profile, so that everything it signed remains verifiable."
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kty",
+            "crv",
+            "x",
+            "y",
+            "kid",
+            "validFrom"
+          ],
+          "properties": {
+            "kty": {
+              "const": "EC"
+            },
+            "crv": {
+              "enum": [
+                "P-256",
+                "P-384"
+              ]
+            },
+            "x": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43,64}$"
+            },
+            "y": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43,64}$"
+            },
+            "kid": {
+              "type": "string",
+              "minLength": 1
+            },
+            "use": {
+              "const": "sig"
+            },
+            "alg": {
+              "enum": [
+                "ES256",
+                "ES384"
+              ]
+            },
+            "validFrom": {
+              "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/DateTimeStamp",
+              "description": "The time from which the operator signs with this key."
+            },
+            "retiredAt": {
+              "$ref": "https://w3id.org/amma/v0.7/decision-artifact.json#/$defs/DateTimeStamp",
+              "description": "The time from which the operator no longer signs with this key. A retired key stays in the profile, so that everything it signed remains verifiable."
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/EvaluationRequest"
+    },
+    {
+      "$ref": "#/$defs/EvaluationResponse"
+    },
+    {
+      "$ref": "#/$defs/PartyDataRequest"
+    },
+    {
+      "$ref": "#/$defs/PartyDataResponse"
+    },
+    {
+      "$ref": "#/$defs/EvidenceLookupRequest"
+    },
+    {
+      "$ref": "#/$defs/EvidenceLookupResponse"
+    },
+    {
+      "$ref": "#/$defs/AuditQueryRequest"
+    },
+    {
+      "$ref": "#/$defs/AuditQueryResponse"
+    },
+    {
+      "$ref": "#/$defs/LogConsistencyRequest"
+    },
+    {
+      "$ref": "#/$defs/LogConsistencyResponse"
+    },
+    {
+      "$ref": "#/$defs/IdentityResolutionRequest"
+    },
+    {
+      "$ref": "#/$defs/IdentityResolutionResponse"
+    },
+    {
+      "$ref": "#/$defs/OperatorDiscoveryRequest"
+    },
+    {
+      "$ref": "#/$defs/OperatorProfile"
+    },
+    {
+      "$ref": "#/$defs/ConfigurationSyncRequest"
+    },
+    {
+      "$ref": "#/$defs/ConfigurationSyncResponse"
+    },
+    {
+      "$ref": "#/$defs/VerdictConflictReport"
+    }
+  ]
+}

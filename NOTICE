@@ -1,0 +1,65 @@
+Agentic Money-Movement Attestation (AMMA), version 0.7
+
+© 2026 SettleVIA Inc.
+
+SettleVIA™ is a trademark of SettleVIA Inc.
+
+Aspects of the systems described are patent-pending.
+No license under any patent is granted except as expressly stated.
+
+SettleVIA will make a royalty-free patent commitment covering claims essential
+to implementing AMMA, on terms published before a Community Group is chartered.
+
+SettleVIA intends to contribute AMMA to a W3C Community Group; contributions
+will then be made under the W3C CLA.
+
+
+Licenses
+--------
+
+The specification and its machine-readable files are licensed under the W3C
+Software and Document Notice and License (2015-05-13), SPDX identifier
+W3C-20150513, in LICENSES/W3C-20150513.txt:
+
+  CG-DRAFT-amma-v0.7-20261030.html  the specification
+  amma-v0.7.proto                   the CEL types
+  ammaJsonSchema-v0.7.json          the data model
+  ammaJsonLD-v0.7.json              the JSON-LD context
+  ammaFunctions-v0.7.json           the protocol messages and MCP tool templates
+  ammaCodeLists-v0.7.json           the default code lists
+  ammaExamples-v0.7.json            the examples and test vectors
+  ammaverify/testdata/              the verifier's test records, generated from the
+                                    examples
+  ammaRuleCategories.md             the rule-categories report
+  README.md, NOTICE, CONTRIBUTING.md, CODE_OF_CONDUCT.md
+
+The code is licensed under the Apache License, Version 2.0, SPDX identifier
+Apache-2.0, in LICENSE and LICENSES/Apache-2.0.txt:
+
+  ammav07/                    the reference evaluator package
+  ammaverify/                 the standalone verifier (its own Go module), except
+                              its test data
+  ammaCelCheck-v0.7.go        the conformance checker
+  ammaBuildExamples-v0.7.py   the examples build script
+  go.mod, requirements.txt
+
+REUSE.toml records the copyright and license of every file, including the
+JSON files, which cannot carry a comment.
+
+
+Test keys
+---------
+
+Every private key used in the examples and the build script derives from a
+published seed beginning AMMA-TEST-ONLY-NOT-FOR-USE-, so anyone can recompute
+it. The keys exist only to make the examples reproducible. Never use or reuse
+them to sign anything, and never trust them outside these test vectors.
+
+
+Third-party data
+----------------
+
+ammaCodeLists-v0.7.json embeds ISO 4217 currency codes and minor units, and
+ISO 3166-1 alpha-2 country codes, as described in each list's "edition" member.
+ISO 4217 and ISO 3166 are standards of the International Organization for
+Standardization (ISO).

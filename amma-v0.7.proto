@@ -1,0 +1,142 @@
+// © 2026 SettleVIA Inc.
+// SPDX-License-Identifier: W3C-20150513
+//
+// AMMA v0.7: CEL types for obligation methods.
+//
+// These messages are the only structured types visible to obligation methods
+// and appliesWhen conditions under the AMMA CEL profile (CG-DRAFT-amma-v0.7-20261030.html,
+// "The AMMA CEL profile"). The specification is normative where it differs
+// from this file.
+//
+// Field names are lowerCamelCase on purpose, so that the CEL field name, the
+// JSON member name and the proto3 JSON mapping name of every field are the
+// same string. The JSON form of every value of these types is its proto3 JSON
+// mapping with default values omitted: int64 and uint64 fields are JSON
+// strings, uint32 fields are JSON numbers, Timestamps are RFC 3339 strings.
+//
+// No message in this file has a floating-point field, and none may be added.
+
+syntax = "proto3";
+
+package amma.v0_7;
+
+import "google/protobuf/timestamp.proto";
+
+// An exact amount of money in one currency.
+//
+//   value = amount + fraction × 10^-scale, denominated in `code`
+//
+// Floor convention: `fraction` always adds, so `amount` is floor(value).
+// Negative values therefore carry a non-negative fraction:
+//   -2500.37 KES = {amount: -2501, fraction: 63, scale: 2, code: "KES"}.
+//
+// Constraints (checked by every implementation; violating values are invalid):
+//   0 <= scale <= 19
+//   fraction < 10^scale          (so scale 0 forces fraction 0)
+//   code matches ^[A-Z]{3}$      (ISO 4217 alphabetic code; in an AMMA document
+//                                 it must also be in the effective currency list)
+//
+// Methods never write a Funds message literal (static rule funds-literal). They
+// construct a Funds value from a decimal string with amma.funds("2850.50", "KES"),
+// which pads to the currency's minor unit, and print one with amma.decimal.
+// The proto3 JSON mapping below is the only JSON form of a Funds value.
+message Funds {
+  int64 amount = 1;    // whole major units: floor(value). Full int64 range.
+  uint64 fraction = 2; // optional, default 0. Up to 19 decimal digits.
+  uint32 scale = 3;    // optional, default 0. Number of decimal places in fraction.
+  string code = 4;     // ISO 4217 alphabetic code.
+}
+
+// A party to the action. Identifiers are opaque and contain no PII.
+message PartyReference {
+  string id = 1;
+  string homeOperator = 2;
+  repeated string jurisdictions = 3;
+}
+
+// A transaction descriptor: exactly the members of its JSON form.
+message TransactionDescriptor {
+  Funds amount = 1;
+  PartyReference sender = 2;
+  PartyReference receiver = 3;
+  string rail = 4;
+  string flowType = 5;
+  string sector = 6;
+  string memo = 7;
+  uint32 batchSize = 8;
+}
+
+message ScopeConstraints {
+  Funds maxAmount = 1;
+  repeated string allowedCurrencies = 2;
+  repeated string allowedJurisdictions = 3;
+  repeated string allowedFlowTypes = 4;
+  google.protobuf.Timestamp expiresAt = 5;
+}
+
+message DelegationChain {
+  string principal = 1;
+  string agent = 2;
+  uint32 delegationDepth = 3;
+  string delegationDigest = 4;
+  ScopeConstraints scopeConstraints = 5;
+}
+
+// An exchange rate: num/den units of the quote currency per one unit of the
+// base currency. num and den are positive; base and quote differ. A rate is
+// party data from the home operator that applies it, so the rate an
+// obligation used is recorded in that obligation's evidence.
+//   USD 1 = KES 129.45  ->  {base: "USD", quote: "KES", num: 12945, den: 100}
+// Methods never write a Rate message literal: they read a rate as party data,
+// or construct one with amma.rate("USD", "KES", "129.45") or
+// amma.rate("USD", "KES", num, den), so the direction is always explicit.
+message Rate {
+  string base = 1;
+  string quote = 2;
+  int64 num = 3;
+  int64 den = 4;
+}
+
+// The person, agent or system that initiated or approved the action, as the
+// requester states it in its signed Evaluation Request.
+message Actor {
+  string id = 1;
+  string actorType = 2; // "person", "agent" or "system"
+  string role = 3;
+  string actingFor = 4;
+}
+
+message MandateReference {
+  string mandateType = 1;
+  string mandateId = 2;
+  string issuer = 3;
+  string digest = 4;
+}
+
+// A caveat produced by a method. The evaluating operator adds the
+// obligationType when it records the caveat. Every code has a prefix that
+// fixes the verdicts it may appear with:
+//   fail:    NOT_MET only        review:  MET only
+//   duty:    MET or NOT_MET      info:    MET or NOT_MET
+// Who sees a caveat is set by the definition's caveatCodes, not by the method;
+// caveats are confidential unless declared otherwise. fail:unspecified is
+// reserved for the operator and a method must not return it.
+message Caveat {
+  string code = 1;
+  string message = 2;
+  map<string, string> parameters = 3;
+}
+
+// The result of every method.
+//   verdict: "MET" or "NOT_MET". Any other value is a method error.
+//   caveats: allowed with either verdict. Every code must be one of the
+//            definition's caveatCodes and its prefix must allow the verdict.
+//            A MET result with one or more public caveats is recorded as
+//            MET_WITH_CAVEATS; caveats of other disclosure classes never
+//            change the recorded verdict. A NOT_MET result keeps the verdict
+//            NOT_MET; if none of its caveats is a public fail: caveat, the
+//            operator adds the public caveat fail:unspecified.
+message Result {
+  string verdict = 1;
+  repeated Caveat caveats = 2;
+}

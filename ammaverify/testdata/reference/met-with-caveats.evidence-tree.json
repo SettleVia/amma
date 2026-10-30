@@ -1,0 +1,497 @@
+[
+  {
+    "nodeHash": "uEiDIOUZORwOkB1ThccARtbfsCHyHt6jpd8q3wsHzGyCAKg",
+    "leafType": "transaction-input",
+    "content": {
+      "actionHash": "uEiByEW3d2bhVxhx1d7XD4Qr4TqXIF4NyNwEZ8ShawqjBSw",
+      "requestedAt": "2026-10-12T14:00:00Z",
+      "mode": "human-present",
+      "initiation": "batch",
+      "approval": "dual-control",
+      "initiator": {
+        "id": "urn:amma:actor:ke-moh-officer-0031",
+        "actorType": "person",
+        "role": "approver",
+        "actingFor": "urn:amma:party:7c1e0d2a9b"
+      },
+      "transactionDescriptor": {
+        "amount": {
+          "amount": "2850",
+          "fraction": "50",
+          "scale": 2,
+          "code": "KES"
+        },
+        "sender": {
+          "id": "urn:amma:party:7c1e0d2a9b",
+          "homeOperator": "https://treasury-bank.example/amma",
+          "jurisdictions": [
+            "KE"
+          ]
+        },
+        "receiver": {
+          "id": "urn:amma:party:f30b8e61d4",
+          "homeOperator": "https://mobile-money.example/amma",
+          "jurisdictions": [
+            "KE"
+          ]
+        },
+        "rail": "MOBILE-MONEY",
+        "flowType": "G2P",
+        "sector": "government",
+        "memo": "Cash transfer program, cycle 2026-10"
+      }
+    },
+    "disclosureClass": "public"
+  },
+  {
+    "nodeHash": "uEiDdotE97HYUx1h2zM16tq9PEkPWnTbW1QFruQxpWo7Tew",
+    "leafType": "code-list-input",
+    "content": {
+      "listType": "country",
+      "digest": "uEiAt4on7bckh235JvjMxMIRllOcZERNyjHftewqEWVuMKQ"
+    },
+    "disclosureClass": "public"
+  },
+  {
+    "nodeHash": "uEiCqE3RW5uJ2_4BVDttbOxYGGjksOlUxSEHV8fxoWF1K3w",
+    "leafType": "code-list-input",
+    "content": {
+      "listType": "currency",
+      "digest": "uEiB2spvBDaAjCYZdpcg0OVU-qNuAICP_cNK4JrcpoT9FZA"
+    },
+    "disclosureClass": "public"
+  },
+  {
+    "nodeHash": "uEiAxn1Tjo6mNVpz8KoUArx_olNvSh7gCVSGAcXKjKZsEPQ",
+    "leafType": "party-data-input",
+    "content": {
+      "attestationId": "urn:uuid:3e9a1c55-6a0f-4c4f-8b0e-2f6d1a7c9e10",
+      "attestationDigest": "uEiD8cBwvQR9PPJ3eW5PqSoyAzUtgpEcXOZ-4JIXXbSv0OQ",
+      "issuer": "https://mobile-money.example/amma"
+    },
+    "disclosureClass": "restricted"
+  },
+  {
+    "nodeHash": "uEiC_97EOVmNCBw9n92b1rewxS9TVVRjRLvJ7QXcCLr1-OA",
+    "leafType": "party-data-input",
+    "content": {
+      "attestationId": "urn:uuid:8b4d2f10-7c3e-4a5b-9d6e-1f2a3b4c5d6e",
+      "attestationDigest": "uEiA4GYtnoNGpMm2Zu3CGm9mDG7moWVQaRo0GYL-k3kscdg",
+      "issuer": "https://mobile-money.example/amma"
+    },
+    "disclosureClass": "restricted"
+  },
+  {
+    "nodeHash": "uEiAso3QNCkIwdGN697IVzoBTY4lh4hvxD9H2fb_AB-UXdg",
+    "leafType": "reference-input",
+    "content": {
+      "references": [
+        {
+          "referenceType": "govstack:batchId",
+          "value": "BATCH-2026-10-0042"
+        },
+        {
+          "referenceType": "govstack:instructionID",
+          "value": "INST-00000017"
+        }
+      ]
+    },
+    "disclosureClass": "public"
+  },
+  {
+    "nodeHash": "uEiDJ96eniJyC9_fdwbuf_tPWl6lswgcf3HGQnGi4e1efhA",
+    "leafType": "dataset-input",
+    "content": {
+      "datasetKey": "ke-g2p-program-cap",
+      "digest": "uEiD3K-rSYFVtF3LaGl0MVMlfNWqNTSczXnA0AKljc_D5zA"
+    },
+    "disclosureClass": "public"
+  },
+  {
+    "nodeHash": "uEiAFEGokpWsW5LHINT6bRFLnBeG3stKftnKoRWi36r5VUw",
+    "leafType": "jurisdiction-group-input",
+    "content": {
+      "name": "eac",
+      "members": [
+        "BI",
+        "CD",
+        "KE",
+        "RW",
+        "SO",
+        "SS",
+        "TZ",
+        "UG"
+      ]
+    },
+    "disclosureClass": "public"
+  },
+  {
+    "nodeHash": "uEiBQ72oEv_rSdj-4ZxTC2Rr3rQ26EZTJlj0DftV2leGSZg",
+    "nodeType": "inputs-branch",
+    "label": "inputs-branch",
+    "childHashes": [
+      "uEiAFEGokpWsW5LHINT6bRFLnBeG3stKftnKoRWi36r5VUw",
+      "uEiAso3QNCkIwdGN697IVzoBTY4lh4hvxD9H2fb_AB-UXdg",
+      "uEiAxn1Tjo6mNVpz8KoUArx_olNvSh7gCVSGAcXKjKZsEPQ",
+      "uEiCqE3RW5uJ2_4BVDttbOxYGGjksOlUxSEHV8fxoWF1K3w",
+      "uEiC_97EOVmNCBw9n92b1rewxS9TVVRjRLvJ7QXcCLr1-OA",
+      "uEiDIOUZORwOkB1ThccARtbfsCHyHt6jpd8q3wsHzGyCAKg",
+      "uEiDJ96eniJyC9_fdwbuf_tPWl6lswgcf3HGQnGi4e1efhA",
+      "uEiDdotE97HYUx1h2zM16tq9PEkPWnTbW1QFruQxpWo7Tew"
+    ]
+  },
+  {
+    "nodeHash": "uEiAikoJ8bMoKLJi-ESuQm4kOYXX-nsymmH8I9V2Mwtdj5Q",
+    "leafType": "obligation-evaluation",
+    "content": {
+      "obligationType": "https://registry.example/amma/types/beneficiary-eligibility",
+      "definitionDigest": "uEiBKTxeySMTOGOa5ckPVHAduxIoVavJSabdwOsX2zNRB6Q",
+      "methodDigest": "uEiAAXfAl2TcunF6shdSDENjbfGiQv_n436uECsCQSCXt7Q",
+      "obligationVerdict": "MET"
+    },
+    "disclosureClass": "public"
+  },
+  {
+    "nodeHash": "uEiAO2RCCA6-1xUan_pbg0lhfOX_NLCd97uwuYCp9XFrCVg",
+    "leafType": "provenance",
+    "content": {
+      "definitionId": "https://registry.example/amma/obligations/ke-g2p-eligibility/2026-09-01",
+      "authority": "regulation",
+      "authorizedBy": "urn:amma:authority:ke-social-protection",
+      "version": "2026-09-01",
+      "authorizedAt": "2026-09-01T00:00:00Z",
+      "sourceProvisions": [
+        {
+          "citation": "Cash transfer program regulations, beneficiary eligibility and enrollment (illustrative)",
+          "uri": "https://registry.example/amma/provisions/ke-social-protection/eligibility"
+        }
+      ],
+      "interpretation": {
+        "digest": "uEiADA5AJHuqXiMVqIofbBiSUjA5qJqsB8DXXM3U3NPaopw",
+        "uri": "https://registry.example/amma/interpretations/ke-g2p-eligibility/2026-09-01.md",
+        "note": "Eligible means enrolled and not suspended at the start of the cycle, as attested by the beneficiary's home operator."
+      },
+      "reviews": [
+        {
+          "reviewedBy": "urn:amma:authority:ke-social-protection:legal-office",
+          "reviewedAt": "2026-08-28T09:00:00Z",
+          "reviewRecordDigest": "uEiBEyF7UDJce6caUfZvIfmdoZ0NXwLElSDYAUN60SJUroA"
+        }
+      ]
+    },
+    "disclosureClass": "public"
+  },
+  {
+    "nodeHash": "uEiC8e6NtXt5DWQ2d2niL_KGcg3Jn504Sy2MexBZrWkM3NQ",
+    "leafType": "withheld-caveats",
+    "content": {
+      "disclosureClass": "restricted",
+      "salt": "O-uQeIB0nZCFsKuIA_PwNw",
+      "caveats": []
+    },
+    "disclosureClass": "restricted"
+  },
+  {
+    "nodeHash": "uEiCe_0xadunJ-9n_m9qmHCyv2BRvTDtbgjNQ2mDVKq9rIA",
+    "leafType": "withheld-caveats",
+    "content": {
+      "disclosureClass": "confidential",
+      "salt": "h-RrPNdhs20_corML19ryw",
+      "caveats": []
+    },
+    "disclosureClass": "confidential"
+  },
+  {
+    "nodeHash": "uEiBSwpjBfU2KU_X9J76gITH5jgqtJg6KVFgDsaiJaa2Vrg",
+    "leafType": "withheld-caveats",
+    "content": {
+      "disclosureClass": "internal",
+      "salt": "7IQFzAR8dP8NXGGpRF_Knw",
+      "caveats": []
+    },
+    "disclosureClass": "internal"
+  },
+  {
+    "nodeHash": "uEiC2zK8LTKSNQ8KeGXOT6lTktDd5_T6ICvZ6KIZDq_D40A",
+    "nodeType": "obligation",
+    "label": "https://registry.example/amma/types/beneficiary-eligibility",
+    "childHashes": [
+      "uEiAO2RCCA6-1xUan_pbg0lhfOX_NLCd97uwuYCp9XFrCVg",
+      "uEiAikoJ8bMoKLJi-ESuQm4kOYXX-nsymmH8I9V2Mwtdj5Q",
+      "uEiBSwpjBfU2KU_X9J76gITH5jgqtJg6KVFgDsaiJaa2Vrg",
+      "uEiCe_0xadunJ-9n_m9qmHCyv2BRvTDtbgjNQ2mDVKq9rIA",
+      "uEiC8e6NtXt5DWQ2d2niL_KGcg3Jn504Sy2MexBZrWkM3NQ"
+    ]
+  },
+  {
+    "nodeHash": "uEiBoQs7G2EGRKshB0kkZE0KZRftC0gNZx5hvoes__IQEag",
+    "leafType": "obligation-evaluation",
+    "content": {
+      "obligationType": "https://registry.example/amma/types/beneficiary-proof-of-life-check",
+      "definitionDigest": "uEiB4wnuVyKAu1vGtnV7LlOTggcTAouCXnHuj-m24-d59JQ",
+      "methodDigest": "uEiCDyBMnp7NQviYxZ4pnIwYd-uSREsWR9LO1oHwlUze67Q",
+      "obligationVerdict": "MET"
+    },
+    "disclosureClass": "public"
+  },
+  {
+    "nodeHash": "uEiAuVqWp0cfiFHp7EZSlEEuPrjasmQkANEr2jCViRN9Icg",
+    "leafType": "provenance",
+    "content": {
+      "definitionId": "https://registry.example/amma/obligations/beneficiary-proof-of-life/2026-09-01",
+      "authority": "policy",
+      "authorizedBy": "urn:amma:authority:program-office",
+      "version": "2026-09-01",
+      "authorizedAt": "2026-09-01T00:00:00Z",
+      "sourceProvisions": [
+        {
+          "citation": "Program operations manual, beneficiary controls, proof of life before each recurring social transfer (illustrative)",
+          "uri": "https://registry.example/amma/provisions/program-operations-manual"
+        }
+      ]
+    },
+    "disclosureClass": "public"
+  },
+  {
+    "nodeHash": "uEiCnr1mgPTe81yPV-bMpwYXg0YzjjsLPQSmWcCxLCwnrLg",
+    "leafType": "withheld-caveats",
+    "content": {
+      "disclosureClass": "restricted",
+      "salt": "qMfECaDb7mLNIKo8HObRkQ",
+      "caveats": []
+    },
+    "disclosureClass": "restricted"
+  },
+  {
+    "nodeHash": "uEiArglUpcr9oXox_4ioS_u5Vtmz5NXECeu_tdmwnNJN44g",
+    "leafType": "withheld-caveats",
+    "content": {
+      "disclosureClass": "confidential",
+      "salt": "FncGCUhvLTK8WU6kMhVqhQ",
+      "caveats": [
+        {
+          "caveat": {
+            "obligationType": "https://registry.example/amma/types/beneficiary-proof-of-life-check",
+            "code": "info:proof-of-life-checked",
+            "parameters": {
+              "asOf": "2026-09-22T09:15:00Z"
+            }
+          }
+        }
+      ]
+    },
+    "disclosureClass": "confidential"
+  },
+  {
+    "nodeHash": "uEiBytOO64qe7vHlDJcTC4mQO1ahfYYs9SP3komxf3wdreg",
+    "leafType": "withheld-caveats",
+    "content": {
+      "disclosureClass": "internal",
+      "salt": "ENGTRpY6HJ7GEdd6fdJTdw",
+      "caveats": []
+    },
+    "disclosureClass": "internal"
+  },
+  {
+    "nodeHash": "uEiC2k_5GjNlbfxpD2j2LQsiIxFppjD0Qnc4MyQp9IhYtBg",
+    "nodeType": "obligation",
+    "label": "https://registry.example/amma/types/beneficiary-proof-of-life-check",
+    "childHashes": [
+      "uEiArglUpcr9oXox_4ioS_u5Vtmz5NXECeu_tdmwnNJN44g",
+      "uEiAuVqWp0cfiFHp7EZSlEEuPrjasmQkANEr2jCViRN9Icg",
+      "uEiBoQs7G2EGRKshB0kkZE0KZRftC0gNZx5hvoes__IQEag",
+      "uEiBytOO64qe7vHlDJcTC4mQO1ahfYYs9SP3komxf3wdreg",
+      "uEiCnr1mgPTe81yPV-bMpwYXg0YzjjsLPQSmWcCxLCwnrLg"
+    ]
+  },
+  {
+    "nodeHash": "uEiCzvLcx6MzXhecjizGtVpDQcIsSse02Ur4Sc1XtcJXd9A",
+    "leafType": "obligation-evaluation",
+    "content": {
+      "obligationType": "https://registry.example/amma/types/duplicate-payment-check",
+      "definitionDigest": "uEiB2bjCkWT2S_xzd2ueWBVia4EFtcL4ImxipJY3HEdzx1g",
+      "methodDigest": "uEiAt5gPzP9mFUOfM-lJ3xMwja6E_6pMkyUydT6JMgwLL-Q",
+      "obligationVerdict": "MET"
+    },
+    "disclosureClass": "public"
+  },
+  {
+    "nodeHash": "uEiBLJ3Omm5P_aOfKb2kipaZEw0QtVrTehYJusJtyjBJ4bw",
+    "leafType": "provenance",
+    "content": {
+      "definitionId": "https://registry.example/amma/obligations/duplicate-payment/2026-09-01",
+      "authority": "policy",
+      "authorizedBy": "urn:amma:authority:program-office",
+      "version": "2026-09-01",
+      "authorizedAt": "2026-09-01T00:00:00Z",
+      "sourceProvisions": [
+        {
+          "citation": "Program operations manual, duplicate payments (illustrative)",
+          "uri": "https://registry.example/amma/provisions/program-operations-manual"
+        }
+      ]
+    },
+    "disclosureClass": "public"
+  },
+  {
+    "nodeHash": "uEiDS09LM6-0sBLc3T0QFgacrRjVceKdHUBWg6q69IVbq_w",
+    "leafType": "withheld-caveats",
+    "content": {
+      "disclosureClass": "restricted",
+      "salt": "S6nsUNTKwdB31vEKZYbyVw",
+      "caveats": []
+    },
+    "disclosureClass": "restricted"
+  },
+  {
+    "nodeHash": "uEiCTqmqSIjnOon3Z4vsEsUnFWER-8iT2Fwd1YeyDe8-B2Q",
+    "leafType": "withheld-caveats",
+    "content": {
+      "disclosureClass": "confidential",
+      "salt": "erutPYNhzfiHDRJxXMlFhA",
+      "caveats": []
+    },
+    "disclosureClass": "confidential"
+  },
+  {
+    "nodeHash": "uEiBVDXJyTGErRfI9rorScVgcpSj7_VQEDJDRLRTb-MYWcg",
+    "leafType": "withheld-caveats",
+    "content": {
+      "disclosureClass": "internal",
+      "salt": "JAXApb8rXG33ngBIZg88jA",
+      "caveats": []
+    },
+    "disclosureClass": "internal"
+  },
+  {
+    "nodeHash": "uEiDE_slOg3qchvlIvD8nas3lV28xpUSTctEYwDSV-j_56g",
+    "nodeType": "obligation",
+    "label": "https://registry.example/amma/types/duplicate-payment-check",
+    "childHashes": [
+      "uEiBLJ3Omm5P_aOfKb2kipaZEw0QtVrTehYJusJtyjBJ4bw",
+      "uEiBVDXJyTGErRfI9rorScVgcpSj7_VQEDJDRLRTb-MYWcg",
+      "uEiCTqmqSIjnOon3Z4vsEsUnFWER-8iT2Fwd1YeyDe8-B2Q",
+      "uEiCzvLcx6MzXhecjizGtVpDQcIsSse02Ur4Sc1XtcJXd9A",
+      "uEiDS09LM6-0sBLc3T0QFgacrRjVceKdHUBWg6q69IVbq_w"
+    ]
+  },
+  {
+    "nodeHash": "uEiCU0DbJWBt4vq3GafLO6_csMkIBJIfeK_Q7M0bqgjD5Gg",
+    "leafType": "obligation-evaluation",
+    "content": {
+      "obligationType": "https://registry.example/amma/types/program-amount-cap",
+      "definitionDigest": "uEiD5EsirMfu0lzhSbZYqhR3d3JVSAmMnbIoabxHjHyJkeg",
+      "methodDigest": "uEiAK4D3uVMEhVNkpbCDKVRE5F9M12urYmsZ3TojXIAek7A",
+      "obligationVerdict": "MET_WITH_CAVEATS",
+      "caveats": [
+        {
+          "obligationType": "https://registry.example/amma/types/program-amount-cap",
+          "code": "info:approaching-program-cap",
+          "message": "Within 10% of the program cap. Check the amount before the next cycle.",
+          "parameters": {
+            "capAmount": "3000",
+            "code": "KES",
+            "thresholdPercent": "90"
+          }
+        }
+      ]
+    },
+    "disclosureClass": "public"
+  },
+  {
+    "nodeHash": "uEiCzxFftOUhy5AY-q7adNincqJXcnbv0NCwCFTLn9lfRzQ",
+    "leafType": "provenance",
+    "content": {
+      "definitionId": "https://registry.example/amma/obligations/ke-g2p-amount-cap/2026-09-01",
+      "authority": "budget",
+      "authorizedBy": "urn:amma:authority:ke-national-treasury",
+      "version": "2026-09-01",
+      "authorizedAt": "2026-09-01T00:00:00Z",
+      "sourceProvisions": [
+        {
+          "citation": "Program budget warrant for cycle 2026-10, per-transfer cap (illustrative)",
+          "uri": "https://treasury.example/amma/provisions/ke-g2p-budget-warrant-2026-10"
+        }
+      ]
+    },
+    "disclosureClass": "public"
+  },
+  {
+    "nodeHash": "uEiC2Oabdsk_kfngB7B2QSaseiHfAs77R22_T3ru2U-syLw",
+    "leafType": "withheld-caveats",
+    "content": {
+      "disclosureClass": "restricted",
+      "salt": "D5OWoxUf-kVpw0QCTrZAmA",
+      "caveats": []
+    },
+    "disclosureClass": "restricted"
+  },
+  {
+    "nodeHash": "uEiAeCX9pPFV-CiHtWl61kD5MIVK0GN833zXz20-hUm6kBg",
+    "leafType": "withheld-caveats",
+    "content": {
+      "disclosureClass": "confidential",
+      "salt": "RC6jv-749TLEeV3iAZiUNg",
+      "caveats": []
+    },
+    "disclosureClass": "confidential"
+  },
+  {
+    "nodeHash": "uEiBI6HAr49GvWcOtG6G0WtfhM1PGs0kM3bNI6X9qK5G7Cw",
+    "leafType": "withheld-caveats",
+    "content": {
+      "disclosureClass": "internal",
+      "salt": "TvaZ93EZ4gckpJmQJrZgQw",
+      "caveats": []
+    },
+    "disclosureClass": "internal"
+  },
+  {
+    "nodeHash": "uEiBW4X4T6sTH7tv2DQOLeSLA6lWyV5eMPgqvCIDnA_IE7g",
+    "nodeType": "obligation",
+    "label": "https://registry.example/amma/types/program-amount-cap",
+    "childHashes": [
+      "uEiAeCX9pPFV-CiHtWl61kD5MIVK0GN833zXz20-hUm6kBg",
+      "uEiBI6HAr49GvWcOtG6G0WtfhM1PGs0kM3bNI6X9qK5G7Cw",
+      "uEiCU0DbJWBt4vq3GafLO6_csMkIBJIfeK_Q7M0bqgjD5Gg",
+      "uEiCzxFftOUhy5AY-q7adNincqJXcnbv0NCwCFTLn9lfRzQ",
+      "uEiC2Oabdsk_kfngB7B2QSaseiHfAs77R22_T3ru2U-syLw"
+    ]
+  },
+  {
+    "nodeHash": "uEiASpda2vFXp7S2etyqXeZzV_uQDaKNqQAGH8HK56u3ayg",
+    "nodeType": "group",
+    "label": "KE",
+    "childHashes": [
+      "uEiBW4X4T6sTH7tv2DQOLeSLA6lWyV5eMPgqvCIDnA_IE7g",
+      "uEiC2zK8LTKSNQ8KeGXOT6lTktDd5_T6ICvZ6KIZDq_D40A"
+    ]
+  },
+  {
+    "nodeHash": "uEiCubUPkCP9_9H0KFGCJFFv1r0gxamJb2caXcWsc3szK8Q",
+    "nodeType": "group",
+    "label": "general",
+    "childHashes": [
+      "uEiC2k_5GjNlbfxpD2j2LQsiIxFppjD0Qnc4MyQp9IhYtBg",
+      "uEiDE_slOg3qchvlIvD8nas3lV28xpUSTctEYwDSV-j_56g"
+    ]
+  },
+  {
+    "nodeHash": "uEiDRIhqYsKZyn15RfO6uOY7YPzMBMGZSmzYdNlsV8WuQXw",
+    "nodeType": "obligations-branch",
+    "label": "obligations-branch",
+    "childHashes": [
+      "uEiASpda2vFXp7S2etyqXeZzV_uQDaKNqQAGH8HK56u3ayg",
+      "uEiCubUPkCP9_9H0KFGCJFFv1r0gxamJb2caXcWsc3szK8Q"
+    ]
+  },
+  {
+    "nodeHash": "uEiBE4R7ottvqk1_lZBUD51ecr-zuO-DaSgyQfXbZ1hAS7w",
+    "nodeType": "root",
+    "label": "root",
+    "childHashes": [
+      "uEiBQ72oEv_rSdj-4ZxTC2Rr3rQ26EZTJlj0DftV2leGSZg",
+      "uEiDRIhqYsKZyn15RfO6uOY7YPzMBMGZSmzYdNlsV8WuQXw"
+    ]
+  }
+]

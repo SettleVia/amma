@@ -1,0 +1,47 @@
+version = 1
+SPDX-PackageName = "Agentic Money-Movement Attestation (AMMA)"
+SPDX-PackageSupplier = "SettleVIA Inc."
+
+# The specification and its machine-readable files.
+[[annotations]]
+path = [
+  "CG-DRAFT-amma-v0.7-20261030.html",
+  "amma-v0.7.proto",
+  "ammaJsonSchema-v0.7.json",
+  "ammaJsonLD-v0.7.json",
+  "ammaFunctions-v0.7.json",
+  "ammaCodeLists-v0.7.json",
+  "ammaExamples-v0.7.json",
+  "ammaRuleCategories.md",
+  "README.md",
+  "NOTICE",
+  "REUSE.toml",
+  "CONTRIBUTING.md",
+  "CODE_OF_CONDUCT.md",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "© 2026 SettleVIA Inc."
+SPDX-License-Identifier = "W3C-20150513"
+
+# The code.
+[[annotations]]
+path = [
+  "ammav07/**",
+  "ammaverify/**",
+  "ammaCelCheck-v0.7.go",
+  "ammaBuildExamples-v0.7.py",
+  "go.mod",
+  "go.sum",
+  "requirements.txt",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "© 2026 SettleVIA Inc."
+SPDX-License-Identifier = "Apache-2.0"
+
+# The verifier's test data: copies of artifacts in the examples, generated with them, so under the same
+# license as the examples. This annotation comes last so that it takes precedence over the one above.
+[[annotations]]
+path = "ammaverify/testdata/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "© 2026 SettleVIA Inc."
+SPDX-License-Identifier = "W3C-20150513"

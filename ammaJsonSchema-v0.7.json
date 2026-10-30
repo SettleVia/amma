@@ -1,0 +1,4406 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://w3id.org/amma/v0.7/decision-artifact.json",
+  "title": "AMMA v0.7 Data Model",
+  "description": "JSON Schema for the AMMA v0.7 data model: the Decision Artifact (a W3C Verifiable Credential), the Quorum Presentation (a W3C Verifiable Presentation), Funds, code lists, the evidence tree, obligation definitions, party data attestations, operator log receipts and the shared definitions they use. The model is closed: every object lists all of its members, every member has a defined type, and there are no extension points. Values that change without changing the structure are either labels (strings AMMA does not interpret) or members of a code list (with the embedded ISO snapshots as defaults). This schema is informative: the normative rules are in the AMMA v0.7 specification (CG-DRAFT-amma-v0.7-20261030.html). Passing this schema is necessary but not sufficient: some rules need arithmetic, a code list or a CEL type checker, and an implementation MUST also make the checks listed in the specification section \"Checks beyond the schema\" (for example fraction < 10^scale and the int64 and uint64 ranges). The root of this schema validates any AMMA document: a Decision Artifact, Quorum Presentation, Party Data Attestation, Obligation Definition, Network Configuration, Dataset or Code List.",
+  "$comment": "© 2026 SettleVIA Inc. SPDX-License-Identifier: W3C-20150513. Changes from v0.6: ProviderEvidence is renamed PartyDataEvidence, with the same members; the descriptions of PartyDataItem, PartyDataAttestation and evidenceDigest describe party-data evidence from any evidence source; evidenceDigest is a salted commitment with at least 16 bytes of salt. The normative changes are in the specification's Changes appendix.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/DecisionArtifact"
+    },
+    {
+      "$ref": "#/$defs/QuorumPresentation"
+    },
+    {
+      "$ref": "#/$defs/PartyDataAttestation"
+    },
+    {
+      "$ref": "#/$defs/ObligationDefinition"
+    },
+    {
+      "$ref": "#/$defs/NetworkConfiguration"
+    },
+    {
+      "$ref": "#/$defs/CodeList"
+    },
+    {
+      "$ref": "#/$defs/Dataset"
+    }
+  ],
+  "$defs": {
+    "CanonicalTimestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{3}|\\.[0-9]{6}|\\.[0-9]{9})?Z$",
+      "description": "An RFC 3339 timestamp in UTC with Z and 0, 3, 6 or 9 fractional digits: the canonical JSON form of a CEL timestamp. Used where a method can bind the value."
+    },
+    "Uri": {
+      "type": "string",
+      "format": "uri",
+      "description": "An absolute URI. Party, operator and requester identifiers are opaque URIs and MUST NOT contain personally identifiable information. Authority identifiers (AuthorityIdentifier) are public and nameable."
+    },
+    "DateTimeStamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "(Z|[+-][0-9]{2}:[0-9]{2})$",
+      "description": "An RFC 3339 date-time with an explicit time zone (xsd:dateTimeStamp)."
+    },
+    "Digest": {
+      "type": "string",
+      "pattern": "^u[A-Za-z0-9_-]{22,}$",
+      "description": "A self-describing digest: the multibase base64url-no-pad encoding (prefix 'u') of a multihash. SHA-256 (multihash code 0x12) is the mandatory-to-implement baseline."
+    },
+    "Nonce": {
+      "type": "string",
+      "pattern": "^u[A-Za-z0-9_-]{22,}$",
+      "description": "At least 128 bits of fresh randomness, multibase base64url-no-pad encoded. Unique per action per issuer. A new evaluation request uses a new nonce."
+    },
+    "Label": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}$",
+      "description": "A label: a short string that AMMA compares exactly but never interprets, such as a rail, a flow type, a reference type or a caveat code. New labels need no new version of AMMA, because no label changes AMMA's structure or logic. The specification lists recommended values for some labels."
+    },
+    "CurrencyCode": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "An ISO 4217 alphabetic currency code. In an AMMA document it MUST be a code in the effective currency code list (see CodeListReference); the default is the embedded ISO 4217 snapshot, whose codes are DefaultCurrencyCodes."
+    },
+    "JurisdictionCode": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+      "description": "An ISO 3166-1 alpha-2 country code, optionally followed by an ISO 3166-2 subdivision suffix. The country part MUST be a code in the effective country code list (see CodeListReference); the default is the embedded ISO 3166-1 snapshot, whose codes are DefaultCountryCodes. The subdivision suffix is checked by pattern only."
+    },
+    "CodeListType": {
+      "type": "string",
+      "enum": [
+        "country",
+        "currency"
+      ],
+      "description": "The kinds of code list AMMA uses. Adding a kind is a structural change and needs a new version of AMMA."
+    },
+    "CodeList": {
+      "title": "AMMA Code List",
+      "description": "A list of the codes in force for one listType, identified by the digest of its JCS form. A replacement list has exactly this structure: it may add or remove codes, or change a minor unit, but cannot change what a code means to AMMA. Codes are sorted by code point and unique.",
+      "type": "object",
+      "required": [
+        "type",
+        "listType",
+        "standard",
+        "edition",
+        "codes"
+      ],
+      "properties": {
+        "type": {
+          "const": "CodeList"
+        },
+        "listType": {
+          "$ref": "#/$defs/CodeListType"
+        },
+        "standard": {
+          "type": "string",
+          "enum": [
+            "ISO 4217",
+            "ISO 3166-1"
+          ],
+          "description": "The standard the codes come from: ISO 4217 for currency, ISO 3166-1 for country."
+        },
+        "edition": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The edition of the standard and the date or release of the list, for example \"ISO 4217:2015, Table A.1 (List One) as maintained by SIX Group, in effect 2026-10-01\"."
+        },
+        "codes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "listType": {
+                "const": "currency"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "standard": {
+                "const": "ISO 4217"
+              },
+              "codes": {
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "minorUnit"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    },
+                    "minorUnit": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 19
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "listType": {
+                "const": "country"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "standard": {
+                "const": "ISO 3166-1"
+              },
+              "codes": {
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{2}$"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "CodeListReference": {
+      "type": "object",
+      "required": [
+        "listType",
+        "digest"
+      ],
+      "description": "Names the code list to use for one listType, by the digest of its JCS form. Precedence: a reference in the action (ActionHashInput.codeLists) overrides one in the network's NetworkConfiguration, which overrides the embedded default (DefaultCodeLists).",
+      "properties": {
+        "listType": {
+          "$ref": "#/$defs/CodeListType"
+        },
+        "digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "listUri": {
+          "$ref": "#/$defs/Uri",
+          "description": "Where the list can be fetched. Evidence lookup also returns it."
+        }
+      },
+      "additionalProperties": false
+    },
+    "CodeListReferences": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+        "$ref": "#/$defs/CodeListReference"
+      },
+      "description": "At most one reference per listType, ordered by listType."
+    },
+    "DefaultCodeLists": {
+      "description": "The embedded default code lists, by digest. They apply to any listType for which neither the action nor the network names another list.",
+      "const": [
+        {
+          "listType": "country",
+          "digest": "uEiAt4on7bckh235JvjMxMIRllOcZERNyjHftewqEWVuMKQ"
+        },
+        {
+          "listType": "currency",
+          "digest": "uEiB2spvBDaAjCYZdpcg0OVU-qNuAICP_cNK4JrcpoT9FZA"
+        }
+      ]
+    },
+    "DefaultCurrencyCodes": {
+      "description": "ISO 4217:2015, Table A.1 (List One) as maintained by SIX Group, in effect 2026-10-01; entries whose minor unit is N.A. are omitted. Embedded copy of the default currency code list (digest uEiB2spvBDaAjCYZdpcg0OVU-qNuAICP_cNK4JrcpoT9FZA), for validators that use the default.",
+      "enum": [
+        "AED",
+        "AFN",
+        "ALL",
+        "AMD",
+        "AOA",
+        "ARS",
+        "AUD",
+        "AWG",
+        "AZN",
+        "BAM",
+        "BBD",
+        "BDT",
+        "BHD",
+        "BIF",
+        "BMD",
+        "BND",
+        "BOB",
+        "BOV",
+        "BRL",
+        "BSD",
+        "BTN",
+        "BWP",
+        "BYN",
+        "BZD",
+        "CAD",
+        "CDF",
+        "CHE",
+        "CHF",
+        "CHW",
+        "CLF",
+        "CLP",
+        "CNY",
+        "COP",
+        "COU",
+        "CRC",
+        "CUP",
+        "CVE",
+        "CZK",
+        "DJF",
+        "DKK",
+        "DOP",
+        "DZD",
+        "EGP",
+        "ERN",
+        "ETB",
+        "EUR",
+        "FJD",
+        "FKP",
+        "GBP",
+        "GEL",
+        "GHS",
+        "GIP",
+        "GMD",
+        "GNF",
+        "GTQ",
+        "GYD",
+        "HKD",
+        "HNL",
+        "HTG",
+        "HUF",
+        "IDR",
+        "ILS",
+        "INR",
+        "IQD",
+        "IRR",
+        "ISK",
+        "JMD",
+        "JOD",
+        "JPY",
+        "KES",
+        "KGS",
+        "KHR",
+        "KMF",
+        "KPW",
+        "KRW",
+        "KWD",
+        "KYD",
+        "KZT",
+        "LAK",
+        "LBP",
+        "LKR",
+        "LRD",
+        "LSL",
+        "LYD",
+        "MAD",
+        "MDL",
+        "MGA",
+        "MKD",
+        "MMK",
+        "MNT",
+        "MOP",
+        "MRU",
+        "MUR",
+        "MVR",
+        "MWK",
+        "MXN",
+        "MXV",
+        "MYR",
+        "MZN",
+        "NAD",
+        "NGN",
+        "NIO",
+        "NOK",
+        "NPR",
+        "NZD",
+        "OMR",
+        "PAB",
+        "PEN",
+        "PGK",
+        "PHP",
+        "PKR",
+        "PLN",
+        "PYG",
+        "QAR",
+        "RON",
+        "RSD",
+        "RUB",
+        "RWF",
+        "SAR",
+        "SBD",
+        "SCR",
+        "SDG",
+        "SEK",
+        "SGD",
+        "SHP",
+        "SLE",
+        "SOS",
+        "SRD",
+        "SSP",
+        "STN",
+        "SVC",
+        "SYP",
+        "SZL",
+        "THB",
+        "TJS",
+        "TMT",
+        "TND",
+        "TOP",
+        "TRY",
+        "TTD",
+        "TWD",
+        "TZS",
+        "UAH",
+        "UGX",
+        "USD",
+        "USN",
+        "UYI",
+        "UYU",
+        "UYW",
+        "UZS",
+        "VED",
+        "VES",
+        "VND",
+        "VUV",
+        "WST",
+        "XAD",
+        "XAF",
+        "XCD",
+        "XCG",
+        "XOF",
+        "XPF",
+        "YER",
+        "ZAR",
+        "ZMW",
+        "ZWG"
+      ]
+    },
+    "DefaultCountryCodes": {
+      "description": "ISO 3166-1:2020, alpha-2 codes as published in Debian iso-codes 4.20.1. Embedded copy of the default country code list (digest uEiAt4on7bckh235JvjMxMIRllOcZERNyjHftewqEWVuMKQ), for validators that use the default.",
+      "enum": [
+        "AD",
+        "AE",
+        "AF",
+        "AG",
+        "AI",
+        "AL",
+        "AM",
+        "AO",
+        "AQ",
+        "AR",
+        "AS",
+        "AT",
+        "AU",
+        "AW",
+        "AX",
+        "AZ",
+        "BA",
+        "BB",
+        "BD",
+        "BE",
+        "BF",
+        "BG",
+        "BH",
+        "BI",
+        "BJ",
+        "BL",
+        "BM",
+        "BN",
+        "BO",
+        "BQ",
+        "BR",
+        "BS",
+        "BT",
+        "BV",
+        "BW",
+        "BY",
+        "BZ",
+        "CA",
+        "CC",
+        "CD",
+        "CF",
+        "CG",
+        "CH",
+        "CI",
+        "CK",
+        "CL",
+        "CM",
+        "CN",
+        "CO",
+        "CR",
+        "CU",
+        "CV",
+        "CW",
+        "CX",
+        "CY",
+        "CZ",
+        "DE",
+        "DJ",
+        "DK",
+        "DM",
+        "DO",
+        "DZ",
+        "EC",
+        "EE",
+        "EG",
+        "EH",
+        "ER",
+        "ES",
+        "ET",
+        "FI",
+        "FJ",
+        "FK",
+        "FM",
+        "FO",
+        "FR",
+        "GA",
+        "GB",
+        "GD",
+        "GE",
+        "GF",
+        "GG",
+        "GH",
+        "GI",
+        "GL",
+        "GM",
+        "GN",
+        "GP",
+        "GQ",
+        "GR",
+        "GS",
+        "GT",
+        "GU",
+        "GW",
+        "GY",
+        "HK",
+        "HM",
+        "HN",
+        "HR",
+        "HT",
+        "HU",
+        "ID",
+        "IE",
+        "IL",
+        "IM",
+        "IN",
+        "IO",
+        "IQ",
+        "IR",
+        "IS",
+        "IT",
+        "JE",
+        "JM",
+        "JO",
+        "JP",
+        "KE",
+        "KG",
+        "KH",
+        "KI",
+        "KM",
+        "KN",
+        "KP",
+        "KR",
+        "KW",
+        "KY",
+        "KZ",
+        "LA",
+        "LB",
+        "LC",
+        "LI",
+        "LK",
+        "LR",
+        "LS",
+        "LT",
+        "LU",
+        "LV",
+        "LY",
+        "MA",
+        "MC",
+        "MD",
+        "ME",
+        "MF",
+        "MG",
+        "MH",
+        "MK",
+        "ML",
+        "MM",
+        "MN",
+        "MO",
+        "MP",
+        "MQ",
+        "MR",
+        "MS",
+        "MT",
+        "MU",
+        "MV",
+        "MW",
+        "MX",
+        "MY",
+        "MZ",
+        "NA",
+        "NC",
+        "NE",
+        "NF",
+        "NG",
+        "NI",
+        "NL",
+        "NO",
+        "NP",
+        "NR",
+        "NU",
+        "NZ",
+        "OM",
+        "PA",
+        "PE",
+        "PF",
+        "PG",
+        "PH",
+        "PK",
+        "PL",
+        "PM",
+        "PN",
+        "PR",
+        "PS",
+        "PT",
+        "PW",
+        "PY",
+        "QA",
+        "RE",
+        "RO",
+        "RS",
+        "RU",
+        "RW",
+        "SA",
+        "SB",
+        "SC",
+        "SD",
+        "SE",
+        "SG",
+        "SH",
+        "SI",
+        "SJ",
+        "SK",
+        "SL",
+        "SM",
+        "SN",
+        "SO",
+        "SR",
+        "SS",
+        "ST",
+        "SV",
+        "SX",
+        "SY",
+        "SZ",
+        "TC",
+        "TD",
+        "TF",
+        "TG",
+        "TH",
+        "TJ",
+        "TK",
+        "TL",
+        "TM",
+        "TN",
+        "TO",
+        "TR",
+        "TT",
+        "TV",
+        "TW",
+        "TZ",
+        "UA",
+        "UG",
+        "UM",
+        "US",
+        "UY",
+        "UZ",
+        "VA",
+        "VC",
+        "VE",
+        "VG",
+        "VI",
+        "VN",
+        "VU",
+        "WF",
+        "WS",
+        "YE",
+        "YT",
+        "ZA",
+        "ZM",
+        "ZW"
+      ]
+    },
+    "Int64String": {
+      "type": "string",
+      "pattern": "^-?[1-9][0-9]*$",
+      "description": "A non-zero signed 64-bit integer written as a JSON string (the proto3 JSON mapping of int64). Zero is represented by omitting the member. The schema checks the form only; the value MUST lie in [-2^63, 2^63-1], and a well-formed value outside that range is a structural limit (limit-exceeded), checked in code."
+    },
+    "Funds": {
+      "title": "AMMA Funds",
+      "description": "An exact amount of money in one currency: value = amount + fraction × 10^-scale, denominated in code. Floor convention: fraction always adds, so amount is floor(value) and a negative value carries a non-negative fraction (-2500.37 KES is {amount: \"-2501\", fraction: \"63\", scale: 2, code: \"KES\"}). This is the proto3 JSON mapping of the amma.v0_7.Funds message in amma-v0.7.proto, with every member equal to its default omitted: amount 0, fraction 0 and scale 0 never appear. The schema checks form. Checked in code: amount within int64 and scale at most 19 (beyond them, limit-exceeded); fraction < 10^scale (so fraction requires scale). Methods construct Funds values only with amma.funds. For a transaction descriptor's amount the specification also requires value >= 0 and scale equal to the ISO 4217 minor unit of code.",
+      "type": "object",
+      "required": [
+        "code"
+      ],
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/Int64String",
+          "description": "Whole major units: floor(value). Omitted when 0."
+        },
+        "fraction": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "description": "The fractional part in units of 10^-scale, as an unsigned integer string. Always adds to amount. Omitted when 0. MUST be < 10^scale."
+        },
+        "scale": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Number of decimal places in fraction. Omitted when 0. MUST be at most 19; a well-formed scale above 19 is a structural limit (limit-exceeded), checked in code."
+        },
+        "code": {
+          "$ref": "#/$defs/CurrencyCode"
+        }
+      },
+      "dependentRequired": {
+        "fraction": [
+          "scale"
+        ]
+      },
+      "additionalProperties": false
+    },
+    "ReasonCode": {
+      "type": "string",
+      "enum": [
+        "obligation-not-met",
+        "malformed-request",
+        "delegation-invalid",
+        "evidence-expired",
+        "validity-expired",
+        "verdict-conflict",
+        "party-data-unavailable",
+        "home-operator-unavailable",
+        "request-time-out-of-range",
+        "replay-check-unavailable",
+        "code-list-unavailable",
+        "configuration-unavailable",
+        "dataset-unavailable",
+        "reference-data-missing",
+        "input-invalid",
+        "unknown-obligation-type",
+        "invalid-definition",
+        "method-error",
+        "limit-exceeded",
+        "resource-limit",
+        "quorum-not-met",
+        "emergency-halt"
+      ],
+      "description": "Reason codes. Each has a fixed meaning and verdict in the specification, so this is a closed list."
+    },
+    "Cryptosuite": {
+      "type": "string",
+      "enum": [
+        "eddsa-jcs-2022",
+        "ecdsa-jcs-2019"
+      ],
+      "description": "The JCS-based Data Integrity cryptosuites AMMA allows. eddsa-jcs-2022 is mandatory to implement."
+    },
+    "ValueType": {
+      "type": "string",
+      "enum": [
+        "bool",
+        "int",
+        "uint",
+        "string",
+        "bytes",
+        "timestamp",
+        "duration",
+        "Funds",
+        "TransactionDescriptor",
+        "DelegationChain",
+        "MandateReference",
+        "Actor",
+        "Rate",
+        "list(string)",
+        "list(int)",
+        "list(Funds)"
+      ],
+      "description": "The CEL type of an input value. Message types are those of package amma.v0_7 in amma-v0.7.proto."
+    },
+    "TypedValueRules": {
+      "description": "The canonical JSON form of value for each valueType: the proto3 JSON mapping with defaults omitted. int and uint are decimal strings (range checked by the processor), bytes are standard base64, timestamps are RFC 3339 in UTC with Z, durations are seconds with an s suffix.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "valueType": {
+                "const": "bool"
+              }
+            },
+            "required": [
+              "valueType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valueType": {
+                "const": "int"
+              }
+            },
+            "required": [
+              "valueType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string",
+                "pattern": "^(0|-?[1-9][0-9]{0,18})$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valueType": {
+                "const": "uint"
+              }
+            },
+            "required": [
+              "valueType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,19})$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valueType": {
+                "const": "string"
+              }
+            },
+            "required": [
+              "valueType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valueType": {
+                "const": "bytes"
+              }
+            },
+            "required": [
+              "valueType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string",
+                "pattern": "^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valueType": {
+                "const": "timestamp"
+              }
+            },
+            "required": [
+              "valueType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{3}|\\.[0-9]{6}|\\.[0-9]{9})?Z$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valueType": {
+                "const": "duration"
+              }
+            },
+            "required": [
+              "valueType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]{3}|\\.[0-9]{6}|\\.[0-9]{9})?s$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valueType": {
+                "const": "Funds"
+              }
+            },
+            "required": [
+              "valueType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/Funds"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valueType": {
+                "const": "TransactionDescriptor"
+              }
+            },
+            "required": [
+              "valueType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/TransactionDescriptor"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valueType": {
+                "const": "DelegationChain"
+              }
+            },
+            "required": [
+              "valueType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/DelegationChain"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valueType": {
+                "const": "MandateReference"
+              }
+            },
+            "required": [
+              "valueType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/MandateReference"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valueType": {
+                "const": "Rate"
+              }
+            },
+            "required": [
+              "valueType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/Rate"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valueType": {
+                "const": "Actor"
+              }
+            },
+            "required": [
+              "valueType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/Actor"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valueType": {
+                "const": "list(string)"
+              }
+            },
+            "required": [
+              "valueType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valueType": {
+                "const": "list(int)"
+              }
+            },
+            "required": [
+              "valueType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(0|-?[1-9][0-9]{0,18})$"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "valueType": {
+                "const": "list(Funds)"
+              }
+            },
+            "required": [
+              "valueType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Funds"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Verdict": {
+      "type": "string",
+      "enum": [
+        "MET",
+        "MET_WITH_CAVEATS",
+        "NOT_MET",
+        "UNDETERMINED"
+      ],
+      "description": "A finding about obligations, not an instruction to any system. MET: every evaluated obligation is met. MET_WITH_CAVEATS: every evaluated obligation is met and at least one carries caveats. NOT_MET: at least one obligation is not met, or the action cannot be evaluated as submitted; a not-met obligation may carry caveats that say why. UNDETERMINED: no determination was reached; from one operator, it lacks information it needs and abstains so that other operators decide; in a Quorum Presentation, verdicts conflict or quorum was not reached."
+    },
+    "DecidedVerdict": {
+      "type": "string",
+      "enum": [
+        "MET",
+        "MET_WITH_CAVEATS",
+        "NOT_MET"
+      ],
+      "description": "A verdict that is a determination (not UNDETERMINED)."
+    },
+    "Caveat": {
+      "type": "object",
+      "required": [
+        "obligationType",
+        "code"
+      ],
+      "properties": {
+        "obligationType": {
+          "$ref": "#/$defs/Uri",
+          "description": "The registry type URI of the obligation that produced this caveat. Added by the evaluating operator; the method's amma.v0_7.Caveat does not carry it."
+        },
+        "code": {
+          "$ref": "#/$defs/CaveatCode",
+          "description": "A caveat code. It MUST be declared in the caveatCodes of the definition whose method produced it, except fail:unspecified, which the operator adds. Only public caveats appear in a Decision Artifact; caveats of other disclosure classes are recorded in the obligation's withheld-caveats leaves."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-readable text produced by the method. MUST NOT contain PII. Omitted when empty."
+        },
+        "parameters": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Deterministic, PII-free string parameters produced by the method (map<string, string> in amma-v0.7.proto). Omitted when empty."
+        }
+      },
+      "additionalProperties": false
+    },
+    "PartyReference": {
+      "type": "object",
+      "required": [
+        "id",
+        "homeOperator"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Uri",
+          "description": "Opaque party identifier. Belongs to exactly one home operator. One person or organization may hold several independent identifiers. Not used for authentication or to authorize transfers."
+        },
+        "homeOperator": {
+          "$ref": "#/$defs/Uri",
+          "description": "The operator that holds this party's history, resolves its identity and supplies its party data."
+        },
+        "jurisdictions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JurisdictionCode"
+          },
+          "uniqueItems": true,
+          "description": "Jurisdictions applicable to the party."
+        }
+      },
+      "additionalProperties": false
+    },
+    "Reference": {
+      "type": "object",
+      "required": [
+        "referenceType",
+        "value"
+      ],
+      "description": "An identifier of a record in another system. AMMA attaches no semantics to it.",
+      "properties": {
+        "referenceType": {
+          "$ref": "#/$defs/Label",
+          "description": "The kind of identifier, a label. Recommended values: govstack:requestID, govstack:batchId, govstack:instructionID, iso20022:MsgId, iso20022:EndToEndId, iso20022:UETR, ap2:payment_mandate_id, ucp:checkout_id, ucp:order_id."
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The identifier value. MUST NOT contain PII."
+        }
+      },
+      "additionalProperties": false
+    },
+    "TransactionDescriptor": {
+      "type": "object",
+      "required": [
+        "amount",
+        "sender",
+        "receiver"
+      ],
+      "description": "The proposed action: a single transfer of one amount, in one currency, from one sender to one receiver. It MUST NOT describe an exchange of assets, more than one amount, currency or leg, or a non-monetary asset. Every field may be broadcast to all operators as-is, so it MUST NOT contain PII, and the network MUST be able to reach a verdict without a home operator resolving any field. Methods see exactly these members as amma.v0_7.TransactionDescriptor.",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/Funds",
+          "description": "The amount and its currency. Its value MUST be >= 0 and its scale MUST equal the ISO 4217 minor unit of its code (so KES 2,500.00 is {\"amount\": \"2500\", \"scale\": 2, \"code\": \"KES\"})."
+        },
+        "sender": {
+          "$ref": "#/$defs/PartyReference"
+        },
+        "receiver": {
+          "$ref": "#/$defs/PartyReference"
+        },
+        "rail": {
+          "$ref": "#/$defs/Label",
+          "description": "The payment rail, a label, for example \"MOBILE-MONEY\", \"SEPA\", \"ACH\", \"SWIFT\", \"CARD\", \"RTP\", \"CBDC\"."
+        },
+        "flowType": {
+          "$ref": "#/$defs/Label",
+          "description": "The flow type, a label. Recommended values: G2P, P2G, G2B, B2G, P2P, B2B, B2C, P2B."
+        },
+        "sector": {
+          "type": "string",
+          "enum": [
+            "government",
+            "business",
+            "personal"
+          ],
+          "description": "The operating setting of the action, which determines which obligation sources apply."
+        },
+        "memo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Optional reference text. MUST NOT contain PII."
+        },
+        "batchSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295,
+          "description": "For a batch action (for example a GovStack bulk disbursement), the number of item actions. The batch action's amount is the sum of its item amounts. Each item action is evaluated and decided on its own; no batch or item decision determines, voids or alters another."
+        }
+      },
+      "additionalProperties": false
+    },
+    "Actor": {
+      "type": "object",
+      "required": [
+        "id",
+        "actorType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Uri",
+          "description": "Opaque identifier of the person, agent or system that initiated or approved the action."
+        },
+        "actorType": {
+          "type": "string",
+          "enum": [
+            "person",
+            "agent",
+            "system"
+          ]
+        },
+        "role": {
+          "$ref": "#/$defs/Label",
+          "description": "The actor's role, a label, for example \"initiator\", \"maker\", \"checker\", \"approver\", \"payer\"."
+        },
+        "actingFor": {
+          "$ref": "#/$defs/Uri",
+          "description": "The party on whose behalf the actor acts."
+        }
+      },
+      "additionalProperties": false
+    },
+    "ScopeConstraints": {
+      "type": "object",
+      "properties": {
+        "maxAmount": {
+          "$ref": "#/$defs/Funds"
+        },
+        "allowedCurrencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CurrencyCode"
+          },
+          "uniqueItems": true
+        },
+        "allowedJurisdictions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JurisdictionCode"
+          },
+          "uniqueItems": true
+        },
+        "allowedFlowTypes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Label"
+          },
+          "uniqueItems": true
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/DateTimeStamp"
+        }
+      },
+      "additionalProperties": false
+    },
+    "MandateReference": {
+      "type": "object",
+      "required": [
+        "mandateType",
+        "digest"
+      ],
+      "description": "A reference to an authorization mandate, such as an AP2 IntentMandate, CartMandate or PaymentMandate. The mandate's signer is recorded in the provenance of the obligation the mandate creates.",
+      "properties": {
+        "mandateType": {
+          "$ref": "#/$defs/Label",
+          "description": "The kind of mandate, a label, for example \"ap2:IntentMandate\", \"ap2:CartMandate\", \"ap2:PaymentMandate\", \"standing-instruction\", \"power-of-attorney\", \"budget-warrant\". Only ap2:IntentMandate has a meaning in AMMA (it can replace a delegation chain)."
+        },
+        "mandateId": {
+          "type": "string",
+          "description": "The mandate's own identifier, for example an AP2 payment_mandate_id."
+        },
+        "issuer": {
+          "$ref": "#/$defs/Uri",
+          "description": "The party or key that signed the mandate."
+        },
+        "digest": {
+          "$ref": "#/$defs/Digest",
+          "description": "Digest of the mandate's bytes exactly as received; a JSON mandate is carried as the bytes of its JCS form."
+        }
+      },
+      "additionalProperties": false
+    },
+    "DelegationChain": {
+      "type": "object",
+      "required": [
+        "principal",
+        "agent",
+        "delegationDepth"
+      ],
+      "description": "The chain of delegation from a human or organizational principal to the acting agent. REQUIRED when mode is \"human-not-present\" and no AP2 IntentMandate is supplied.",
+      "properties": {
+        "principal": {
+          "$ref": "#/$defs/Uri"
+        },
+        "agent": {
+          "$ref": "#/$defs/Uri"
+        },
+        "delegationDepth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "delegationDigest": {
+          "$ref": "#/$defs/Digest",
+          "description": "Digest of the full delegation evidence held by the principal's home operator."
+        },
+        "scopeConstraints": {
+          "$ref": "#/$defs/ScopeConstraints"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ObligationEvaluation": {
+      "type": "object",
+      "required": [
+        "obligationType",
+        "obligationVersion",
+        "definitionDigest",
+        "obligationVerdict",
+        "nodeHash"
+      ],
+      "description": "The outcome of applying one obligation definition to the proposed action. In a Decision Artifact, obligationsEvaluated is ordered by obligationType, then by definitionDigest, comparing code points.",
+      "properties": {
+        "obligationType": {
+          "$ref": "#/$defs/Uri",
+          "description": "Registry type URI of the obligation."
+        },
+        "obligationVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "definitionDigest": {
+          "$ref": "#/$defs/Digest",
+          "description": "Digest of the JCS form of the ObligationDefinition used, pinning the exact rule, its appliesWhen condition and (through methodDigest) its method."
+        },
+        "jurisdiction": {
+          "$ref": "#/$defs/JurisdictionCode",
+          "description": "The jurisdiction that gives rise to this obligation, if any."
+        },
+        "obligationVerdict": {
+          "$ref": "#/$defs/Verdict"
+        },
+        "caveats": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Caveat"
+          },
+          "description": "The obligation's public caveats, in the order the method returned them, followed by fail:unspecified when the operator added it. Caveats of other disclosure classes never appear here. REQUIRED with MET_WITH_CAVEATS and NOT_MET (which always has at least one public fail: caveat), and absent with MET and UNDETERMINED."
+        },
+        "reasonCodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReasonCode"
+          },
+          "uniqueItems": true
+        },
+        "nodeHash": {
+          "$ref": "#/$defs/Digest",
+          "description": "Hash of this obligation's node in the obligations branch of the evidence tree."
+        },
+        "errorKind": {
+          "$ref": "#/$defs/ErrorKind",
+          "description": "Present exactly when reasonCodes is method-error or limit-exceeded: which evaluation error occurred."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "obligationVerdict": {
+                "enum": [
+                  "MET_WITH_CAVEATS",
+                  "NOT_MET"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "caveats"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "obligationVerdict": {
+                "enum": [
+                  "MET",
+                  "UNDETERMINED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "caveats"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "obligationVerdict": {
+                "enum": [
+                  "NOT_MET",
+                  "UNDETERMINED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reasonCodes"
+            ],
+            "properties": {
+              "reasonCodes": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reasonCodes": {
+                "contains": {
+                  "const": "limit-exceeded"
+                }
+              }
+            },
+            "required": [
+              "reasonCodes"
+            ]
+          },
+          "then": {
+            "required": [
+              "errorKind"
+            ],
+            "properties": {
+              "obligationVerdict": {
+                "const": "UNDETERMINED"
+              },
+              "errorKind": {
+                "enum": [
+                  "funds-range",
+                  "scale-range",
+                  "int-range",
+                  "size-range"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reasonCodes": {
+                "contains": {
+                  "const": "method-error"
+                }
+              }
+            },
+            "required": [
+              "reasonCodes"
+            ]
+          },
+          "then": {
+            "required": [
+              "errorKind"
+            ],
+            "properties": {
+              "obligationVerdict": {
+                "const": "UNDETERMINED"
+              },
+              "errorKind": {
+                "enum": [
+                  "funds-invalid",
+                  "currency-mismatch",
+                  "currency-not-listed",
+                  "rate-invalid",
+                  "ratio-invalid",
+                  "jurisdiction-invalid",
+                  "result-invalid",
+                  "cel-error"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "errorKind"
+            ]
+          },
+          "then": {
+            "required": [
+              "reasonCodes"
+            ],
+            "properties": {
+              "reasonCodes": {
+                "contains": {
+                  "enum": [
+                    "method-error",
+                    "limit-exceeded"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "LogReceipt": {
+      "type": "object",
+      "required": [
+        "logId",
+        "leafIndex",
+        "treeSize",
+        "inclusionProof",
+        "signedTreeHead"
+      ],
+      "description": "A SCITT-style receipt proving that an artifact was appended to an operator's append-only, retained log. The log is an RFC 9162 Merkle tree whose leaves are the JCS form of each logged artifact.",
+      "properties": {
+        "logId": {
+          "$ref": "#/$defs/Uri"
+        },
+        "leafIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "treeSize": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "inclusionProof": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Digest"
+          }
+        },
+        "signedTreeHead": {
+          "$ref": "#/$defs/SignedTreeHead"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SignedTreeHead": {
+      "type": "object",
+      "required": [
+        "treeSize",
+        "logRootHash",
+        "timestamp",
+        "messageSignature"
+      ],
+      "properties": {
+        "treeSize": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "logRootHash": {
+          "$ref": "#/$defs/Digest"
+        },
+        "timestamp": {
+          "$ref": "#/$defs/DateTimeStamp"
+        },
+        "messageSignature": {
+          "$ref": "#/$defs/MessageSignature"
+        }
+      },
+      "additionalProperties": false
+    },
+    "MessageSignature": {
+      "type": "object",
+      "required": [
+        "cryptosuite",
+        "verificationMethod",
+        "signedAt",
+        "signatureValue"
+      ],
+      "description": "A detached signature over the JCS form of the enclosing object with this messageSignature member removed. Used on requests, responses and signed tree heads. HTTP bindings additionally use HTTP Message Signatures (RFC 9421) with the same key.",
+      "properties": {
+        "cryptosuite": {
+          "$ref": "#/$defs/Cryptosuite"
+        },
+        "verificationMethod": {
+          "$ref": "#/$defs/Uri",
+          "description": "The key, for example a DID URL or an HTTPS URL into the signer's operator profile."
+        },
+        "signedAt": {
+          "$ref": "#/$defs/DateTimeStamp"
+        },
+        "signatureValue": {
+          "type": "string",
+          "pattern": "^z[1-9A-HJ-NP-Za-km-z]+$",
+          "description": "Multibase base58btc signature value."
+        }
+      },
+      "additionalProperties": false
+    },
+    "DataIntegrityProof": {
+      "type": "object",
+      "required": [
+        "type",
+        "cryptosuite",
+        "created",
+        "verificationMethod",
+        "proofPurpose",
+        "proofValue"
+      ],
+      "description": "A W3C Data Integrity proof with a JCS-based cryptosuite. Only the members below may appear.",
+      "properties": {
+        "type": {
+          "const": "DataIntegrityProof"
+        },
+        "cryptosuite": {
+          "$ref": "#/$defs/Cryptosuite"
+        },
+        "created": {
+          "$ref": "#/$defs/DateTimeStamp"
+        },
+        "expires": {
+          "$ref": "#/$defs/DateTimeStamp"
+        },
+        "verificationMethod": {
+          "$ref": "#/$defs/Uri"
+        },
+        "proofPurpose": {
+          "const": "assertionMethod"
+        },
+        "proofValue": {
+          "type": "string",
+          "pattern": "^z[1-9A-HJ-NP-Za-km-z]+$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DecisionSubject": {
+      "type": "object",
+      "required": [
+        "verdict",
+        "actionHash",
+        "rootHash",
+        "inputsHash",
+        "obligationsHash",
+        "nonce",
+        "correlationId",
+        "evaluationTimestamp",
+        "conformanceLevel",
+        "configurationDigest",
+        "mode"
+      ],
+      "description": "The claims of a Decision Artifact. The subject has no id: its transactionDescriptor identifies the action, and the credential's own id identifies the decision. A Decision Artifact is complete when issued and is never extended, amended or superseded.",
+      "properties": {
+        "verdict": {
+          "$ref": "#/$defs/Verdict"
+        },
+        "reasonCodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReasonCode"
+          },
+          "uniqueItems": true
+        },
+        "caveats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Caveat"
+          },
+          "description": "The public caveats of all obligations, in order, including those of not-met obligations and any fail:unspecified the operator added. Confidential, restricted and internal caveats never appear here."
+        },
+        "actionHash": {
+          "$ref": "#/$defs/Digest",
+          "description": "Digest of the JCS form of the ActionHashInput. For an unevaluated request (malformed-request or limit-exceeded): the digest of the raw request bytes."
+        },
+        "rootHash": {
+          "$ref": "#/$defs/Digest",
+          "description": "Root of this decision's evidence tree: the node over the inputs branch and the obligations branch. The decision's portable evidence."
+        },
+        "inputsHash": {
+          "$ref": "#/$defs/Digest",
+          "description": "Hash of the inputs branch node."
+        },
+        "obligationsHash": {
+          "$ref": "#/$defs/Digest",
+          "description": "Hash of the obligations branch node."
+        },
+        "nonce": {
+          "$ref": "#/$defs/Nonce"
+        },
+        "correlationId": {
+          "type": "string",
+          "minLength": 16,
+          "description": "Shared by every operator evaluating the same action. A new evaluation request uses a new correlationId."
+        },
+        "requestedAt": {
+          "$ref": "#/$defs/CanonicalTimestamp",
+          "description": "When the requester made the request, copied from the Evaluation Request and bound by actionHash. Methods can read it (source request); it is the shared reference time for freshness and for the validity of party data. Absent only for an unevaluated request."
+        },
+        "evaluationTimestamp": {
+          "$ref": "#/$defs/DateTimeStamp"
+        },
+        "timeSource": {
+          "type": "string",
+          "enum": [
+            "operator-log",
+            "rfc3161"
+          ],
+          "description": "Source of evaluationTimestamp: the operator's log clock, or an RFC 3161 timestamp."
+        },
+        "conformanceLevel": {
+          "type": "string",
+          "enum": [
+            "standalone",
+            "networked"
+          ],
+          "description": "The conformance class under which the artifact was issued. standalone: a signed decision with the full evidence tree, obligation evaluations with pinned definitions and provenance, and a log receipt, from an operator that decides alone. networked: adds quorum participation (party data from other operators, Quorum Presentations, membership synchronization and conflict reporting). Operators of both classes evaluate methods under the AMMA CEL profile."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "human-present",
+            "human-not-present"
+          ],
+          "description": "Presence of a human approver, using AP2's terms."
+        },
+        "initiation": {
+          "type": "string",
+          "enum": [
+            "human",
+            "agent",
+            "scheduled",
+            "batch"
+          ]
+        },
+        "approval": {
+          "type": "string",
+          "enum": [
+            "human",
+            "policy-automated",
+            "dual-control"
+          ]
+        },
+        "initiator": {
+          "$ref": "#/$defs/Actor"
+        },
+        "operatorRole": {
+          "type": "string",
+          "enum": [
+            "home",
+            "independent",
+            "presenting"
+          ],
+          "description": "The issuing operator's role for this action. An operator that is both a home operator and the presenting operator reports \"presenting\"."
+        },
+        "presentingOperator": {
+          "$ref": "#/$defs/Uri",
+          "description": "The operator that assembles the Quorum Presentation for this action."
+        },
+        "jurisdictions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JurisdictionCode"
+          },
+          "uniqueItems": true,
+          "description": "Jurisdictions whose obligations were evaluated."
+        },
+        "transactionDescriptor": {
+          "$ref": "#/$defs/TransactionDescriptor"
+        },
+        "obligationsEvaluated": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ObligationEvaluation"
+          }
+        },
+        "mandates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MandateReference"
+          }
+        },
+        "delegationChain": {
+          "$ref": "#/$defs/DelegationChain"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reference"
+          }
+        },
+        "relatedDecisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Uri"
+          },
+          "uniqueItems": true,
+          "description": "OPTIONAL ids of earlier Decision Artifacts this action follows from (for example a refund citing a purchase). Informational only: no decision is voided, terminated or altered by another, and no verdict is computed from another decision's verdict."
+        },
+        "configurationDigest": {
+          "$ref": "#/$defs/Digest",
+          "description": "Digest of the NetworkConfiguration the operator used: its trust and deny lists, code lists, datasets and jurisdiction groups. Required at both conformance levels; a standalone operator publishes its own configuration as a network of one."
+        },
+        "errorKind": {
+          "$ref": "#/$defs/ErrorKind",
+          "description": "Only on an unevaluated request recorded with limit-exceeded: which limit the request exceeded."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "reasonCodes": {
+                "contains": {
+                  "const": "malformed-request"
+                }
+              }
+            },
+            "required": [
+              "reasonCodes"
+            ]
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "const": "NOT_MET"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reasonCodes": {
+                "contains": {
+                  "const": "limit-exceeded"
+                }
+              }
+            },
+            "required": [
+              "reasonCodes"
+            ]
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "const": "UNDETERMINED"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "not": {
+              "required": [
+                "transactionDescriptor"
+              ]
+            }
+          },
+          "then": {
+            "description": "An unevaluated request: decided before any obligation was evaluated.",
+            "required": [
+              "reasonCodes"
+            ],
+            "properties": {
+              "reasonCodes": {
+                "maxItems": 1,
+                "items": {
+                  "enum": [
+                    "malformed-request",
+                    "limit-exceeded"
+                  ]
+                }
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "requestedAt"
+                  ]
+                },
+                {
+                  "required": [
+                    "obligationsEvaluated"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "requestedAt",
+              "obligationsEvaluated"
+            ]
+          }
+        },
+        {
+          "if": {
+            "not": {
+              "required": [
+                "transactionDescriptor"
+              ]
+            },
+            "properties": {
+              "reasonCodes": {
+                "contains": {
+                  "const": "limit-exceeded"
+                }
+              }
+            },
+            "required": [
+              "reasonCodes"
+            ]
+          },
+          "then": {
+            "required": [
+              "errorKind"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "errorKind"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "transactionDescriptor"
+              ]
+            },
+            "properties": {
+              "reasonCodes": {
+                "const": [
+                  "limit-exceeded"
+                ]
+              },
+              "errorKind": {
+                "enum": [
+                  "funds-range",
+                  "scale-range",
+                  "int-range",
+                  "size-range"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verdict": {
+                "const": "MET_WITH_CAVEATS"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "caveats"
+            ],
+            "properties": {
+              "caveats": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verdict": {
+                "enum": [
+                  "NOT_MET",
+                  "UNDETERMINED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reasonCodes"
+            ],
+            "properties": {
+              "reasonCodes": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "conformanceLevel": {
+                "const": "networked"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "operatorRole"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "conformanceLevel": {
+                "const": "networked"
+              }
+            },
+            "required": [
+              "transactionDescriptor"
+            ]
+          },
+          "then": {
+            "required": [
+              "presentingOperator"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "human-not-present"
+              },
+              "mandates": {
+                "not": {
+                  "contains": {
+                    "properties": {
+                      "mandateType": {
+                        "const": "ap2:IntentMandate"
+                      }
+                    },
+                    "required": [
+                      "mandateType"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "delegationChain"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "DecisionArtifact": {
+      "title": "AMMA Decision Artifact",
+      "description": "A Verifiable Credential in which one operator records its deterministic verdict on one proposed action, bound to the exact action by actionHash and to its evidence by rootHash. Every available operator issues one for every evaluation, including NOT_MET and UNDETERMINED, and logs it permanently.",
+      "type": "object",
+      "required": [
+        "@context",
+        "id",
+        "type",
+        "issuer",
+        "validFrom",
+        "validUntil",
+        "credentialSubject",
+        "proof"
+      ],
+      "properties": {
+        "@context": {
+          "const": [
+            "https://www.w3.org/ns/credentials/v2",
+            "https://w3id.org/amma/v0.7"
+          ],
+          "description": "Exactly the VC v2 context followed by the AMMA v0.7 context. AMMA allows no extension contexts."
+        },
+        "id": {
+          "type": "string",
+          "format": "uri",
+          "description": "REQUIRED, unique, never reused. The stable reference used by Quorum Presentations, logs, audits and later actions' relatedDecisions."
+        },
+        "type": {
+          "type": "array",
+          "allOf": [
+            {
+              "contains": {
+                "const": "VerifiableCredential"
+              }
+            },
+            {
+              "contains": {
+                "const": "DecisionArtifact"
+              }
+            }
+          ]
+        },
+        "issuer": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Uri"
+            },
+            {
+              "type": "object",
+              "required": [
+                "id"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/Uri"
+                }
+              }
+            }
+          ],
+          "description": "The evaluating operator."
+        },
+        "validFrom": {
+          "$ref": "#/$defs/DateTimeStamp"
+        },
+        "validUntil": {
+          "$ref": "#/$defs/DateTimeStamp",
+          "description": "End of the reliance window: the period during which the issuer presents the verdict as a current determination. After validUntil the artifact is a historical record only. The record itself remains verifiable indefinitely."
+        },
+        "credentialSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "const": "https://w3id.org/amma/v0.7/decision-artifact.json"
+            },
+            "type": {
+              "const": "JsonSchema"
+            }
+          }
+        },
+        "credentialSubject": {
+          "$ref": "#/$defs/DecisionSubject"
+        },
+        "proof": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/DataIntegrityProof"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DataIntegrityProof"
+              }
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ActionHashInput": {
+      "title": "Action Hash Input",
+      "description": "The closed object whose JCS form is hashed to produce actionHash. Members that are absent from the request are omitted, never set to null. mode, initiation, approval and initiator are bound because methods can read them (input source request).",
+      "type": "object",
+      "required": [
+        "nonce",
+        "requestedAt",
+        "transactionDescriptor"
+      ],
+      "properties": {
+        "nonce": {
+          "$ref": "#/$defs/Nonce"
+        },
+        "requestedAt": {
+          "$ref": "#/$defs/CanonicalTimestamp",
+          "description": "The request's requestedAt, so the request time is bound to the action."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "human-present",
+            "human-not-present"
+          ],
+          "description": "Presence of a human approver, using AP2's terms."
+        },
+        "initiation": {
+          "type": "string",
+          "enum": [
+            "human",
+            "agent",
+            "scheduled",
+            "batch"
+          ]
+        },
+        "approval": {
+          "type": "string",
+          "enum": [
+            "human",
+            "policy-automated",
+            "dual-control"
+          ]
+        },
+        "initiator": {
+          "$ref": "#/$defs/Actor"
+        },
+        "transactionDescriptor": {
+          "$ref": "#/$defs/TransactionDescriptor"
+        },
+        "mandates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Digest"
+          },
+          "description": "Digests of the mandates, sorted by byte value."
+        },
+        "delegationDigest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "codeLists": {
+          "$ref": "#/$defs/CodeListReferences",
+          "description": "The action's own code lists, when the request names any. They take precedence over the network's and the defaults, and are bound by actionHash."
+        }
+      },
+      "additionalProperties": false
+    },
+    "CoverageEntry": {
+      "type": "object",
+      "required": [
+        "obligationType",
+        "definitionDigest",
+        "operators",
+        "obligationVerdict"
+      ],
+      "description": "Shows which independent operators decided one obligation in a Quorum Presentation.",
+      "properties": {
+        "obligationType": {
+          "$ref": "#/$defs/Uri"
+        },
+        "definitionDigest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "operators": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Uri"
+          },
+          "minItems": 2,
+          "uniqueItems": true,
+          "description": "The first two independent operators, in order of arrival at the presenting operator, that decided (did not return UNDETERMINED for) this obligation."
+        },
+        "obligationVerdict": {
+          "$ref": "#/$defs/DecidedVerdict"
+        }
+      },
+      "additionalProperties": false
+    },
+    "QuorumPresentation": {
+      "title": "AMMA Quorum Presentation",
+      "description": "A Verifiable Presentation assembled by the presenting operator, containing only the Decision Artifacts used for quorum: the independent operators' artifacts that cover each obligation twice, and the home operators' artifacts that carry party data. The presenting operator's own artifact does not count toward quorum, and the presenting operator does not sign the presentation; every artifact inside carries its own proof.",
+      "type": "object",
+      "required": [
+        "@context",
+        "id",
+        "type",
+        "holder",
+        "verifiableCredential",
+        "actionHash",
+        "correlationId",
+        "overallVerdict",
+        "coverage"
+      ],
+      "properties": {
+        "@context": {
+          "const": [
+            "https://www.w3.org/ns/credentials/v2",
+            "https://w3id.org/amma/v0.7"
+          ],
+          "description": "Exactly the VC v2 context followed by the AMMA v0.7 context. AMMA allows no extension contexts."
+        },
+        "id": {
+          "type": "string",
+          "format": "uri"
+        },
+        "type": {
+          "type": "array",
+          "allOf": [
+            {
+              "contains": {
+                "const": "VerifiablePresentation"
+              }
+            },
+            {
+              "contains": {
+                "const": "QuorumPresentation"
+              }
+            }
+          ]
+        },
+        "holder": {
+          "$ref": "#/$defs/Uri",
+          "description": "The presenting operator that assembled the presentation."
+        },
+        "verifiableCredential": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/DecisionArtifact"
+          }
+        },
+        "actionHash": {
+          "$ref": "#/$defs/Digest",
+          "description": "MUST equal the actionHash of every artifact included."
+        },
+        "correlationId": {
+          "type": "string",
+          "minLength": 16
+        },
+        "overallVerdict": {
+          "$ref": "#/$defs/Verdict"
+        },
+        "reasonCodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReasonCode"
+          },
+          "uniqueItems": true
+        },
+        "caveats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Caveat"
+          }
+        },
+        "coverage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CoverageEntry"
+          }
+        },
+        "configurationDigest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "assembledAt": {
+          "$ref": "#/$defs/DateTimeStamp"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "overallVerdict": {
+                "enum": [
+                  "MET",
+                  "MET_WITH_CAVEATS"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "coverage": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "overallVerdict": {
+                "const": "MET_WITH_CAVEATS"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "caveats"
+            ],
+            "properties": {
+              "caveats": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "overallVerdict": {
+                "enum": [
+                  "NOT_MET",
+                  "UNDETERMINED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reasonCodes"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reasonCodes": {
+                "contains": {
+                  "const": "limit-exceeded"
+                }
+              }
+            },
+            "required": [
+              "reasonCodes"
+            ]
+          },
+          "then": {
+            "properties": {
+              "overallVerdict": {
+                "const": "UNDETERMINED"
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "CelIdentifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+      "not": {
+        "enum": [
+          "amma",
+          "transaction",
+          "true",
+          "false",
+          "null",
+          "in",
+          "as",
+          "break",
+          "const",
+          "continue",
+          "else",
+          "for",
+          "function",
+          "if",
+          "import",
+          "let",
+          "loop",
+          "package",
+          "namespace",
+          "return",
+          "var",
+          "void",
+          "while"
+        ]
+      },
+      "description": "A CEL identifier that is not a CEL reserved word and not a name the AMMA CEL profile reserves (amma, transaction)."
+    },
+    "ObligationInput": {
+      "type": "object",
+      "required": [
+        "inputName",
+        "source",
+        "valueType"
+      ],
+      "description": "One typed input of a method. The method sees it as a CEL variable named inputName of the CEL type valueType. source says where the value comes from and key selects it there.",
+      "properties": {
+        "inputName": {
+          "$ref": "#/$defs/CelIdentifier"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "transaction",
+            "request",
+            "party-data",
+            "mandate",
+            "delegation",
+            "reference",
+            "registry",
+            "dataset"
+          ],
+          "description": "Where the value comes from. These are the only input sources."
+        },
+        "key": {
+          "$ref": "#/$defs/Label",
+          "description": "Selects the value within its source: for transaction, one of transaction, amount, rail, flowType or sector; for request, one of requestedAt, mode, initiation, approval or initiator; for party-data, the key the party's home operator computes; for mandate, the mandateType; for reference, the referenceType; for registry, the name of the published value; for dataset, the datasetKey named in the network configuration. Absent for delegation."
+        },
+        "valueType": {
+          "$ref": "#/$defs/ValueType"
+        },
+        "valueDigest": {
+          "$ref": "#/$defs/Digest",
+          "description": "For source registry only: the digest of the JCS form of the value's canonical JSON, pinning the exact value the method sees."
+        },
+        "party": {
+          "type": "string",
+          "enum": [
+            "sender",
+            "receiver"
+          ],
+          "description": "For source party-data only, and required there: the party whose home operator supplies the value."
+        },
+        "field": {
+          "type": "string",
+          "enum": [
+            "value",
+            "asOf"
+          ],
+          "default": "value",
+          "description": "For source party-data only: bind the item's value (the default), or its asOf time as a timestamp."
+        },
+        "reusable": {
+          "type": "boolean",
+          "default": false,
+          "description": "For source party-data only: true allows the value to come from a reusable attestation (one without actionHash). When false or absent, the value MUST come from an attestation bound to this action's actionHash."
+        },
+        "aggregation": {
+          "type": "string",
+          "enum": [
+            "identifier",
+            "customer"
+          ],
+          "default": "identifier",
+          "description": "For source party-data only: customer requires an item attested with aggregation customer; identifier (the default) accepts either."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "transaction"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "key"
+            ],
+            "properties": {
+              "key": {
+                "enum": [
+                  "transaction",
+                  "amount",
+                  "rail",
+                  "flowType",
+                  "sector"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "transaction"
+              },
+              "key": {
+                "const": "transaction"
+              }
+            },
+            "required": [
+              "key"
+            ]
+          },
+          "then": {
+            "properties": {
+              "valueType": {
+                "const": "TransactionDescriptor"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "transaction"
+              },
+              "key": {
+                "const": "amount"
+              }
+            },
+            "required": [
+              "key"
+            ]
+          },
+          "then": {
+            "properties": {
+              "valueType": {
+                "const": "Funds"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "transaction"
+              },
+              "key": {
+                "const": "rail"
+              }
+            },
+            "required": [
+              "key"
+            ]
+          },
+          "then": {
+            "properties": {
+              "valueType": {
+                "const": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "transaction"
+              },
+              "key": {
+                "const": "flowType"
+              }
+            },
+            "required": [
+              "key"
+            ]
+          },
+          "then": {
+            "properties": {
+              "valueType": {
+                "const": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "transaction"
+              },
+              "key": {
+                "const": "sector"
+              }
+            },
+            "required": [
+              "key"
+            ]
+          },
+          "then": {
+            "properties": {
+              "valueType": {
+                "const": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "request"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "key"
+            ],
+            "properties": {
+              "key": {
+                "enum": [
+                  "requestedAt",
+                  "mode",
+                  "initiation",
+                  "approval",
+                  "initiator"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "party-data"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "key",
+              "party"
+            ]
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "party"
+                  ]
+                },
+                {
+                  "required": [
+                    "field"
+                  ]
+                },
+                {
+                  "required": [
+                    "reusable"
+                  ]
+                },
+                {
+                  "required": [
+                    "aggregation"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field": {
+                "const": "asOf"
+              }
+            },
+            "required": [
+              "field"
+            ]
+          },
+          "then": {
+            "properties": {
+              "valueType": {
+                "const": "timestamp"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "mandate"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "key"
+            ],
+            "properties": {
+              "valueType": {
+                "const": "MandateReference"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "delegation"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "key"
+              ]
+            },
+            "properties": {
+              "valueType": {
+                "const": "DelegationChain"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "reference"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "key"
+            ],
+            "properties": {
+              "valueType": {
+                "const": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "registry"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "key",
+              "valueDigest"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "valueDigest"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "request"
+              },
+              "key": {
+                "const": "requestedAt"
+              }
+            },
+            "required": [
+              "source",
+              "key"
+            ]
+          },
+          "then": {
+            "properties": {
+              "valueType": {
+                "const": "timestamp"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "request"
+              },
+              "key": {
+                "const": "mode"
+              }
+            },
+            "required": [
+              "source",
+              "key"
+            ]
+          },
+          "then": {
+            "properties": {
+              "valueType": {
+                "const": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "request"
+              },
+              "key": {
+                "const": "initiation"
+              }
+            },
+            "required": [
+              "source",
+              "key"
+            ]
+          },
+          "then": {
+            "properties": {
+              "valueType": {
+                "const": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "request"
+              },
+              "key": {
+                "const": "approval"
+              }
+            },
+            "required": [
+              "source",
+              "key"
+            ]
+          },
+          "then": {
+            "properties": {
+              "valueType": {
+                "const": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "request"
+              },
+              "key": {
+                "const": "initiator"
+              }
+            },
+            "required": [
+              "source",
+              "key"
+            ]
+          },
+          "then": {
+            "properties": {
+              "valueType": {
+                "const": "Actor"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "dataset"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "key"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "ObligationDefinition": {
+      "title": "AMMA Obligation Definition",
+      "description": "A reusable, versioned rule published in a registry and pinned by its digest. It evaluates one proposed action. Its method is a CEL expression under the AMMA CEL profile, pinned by methodDigest. Evaluation MUST be deterministic and depend only on the declared inputs: the same definition and the same inputs always yield the same obligationVerdict and caveats. A definition MUST NOT define state transitions or outcomes for the action, and MUST NOT depend on any state of the action after evaluation or on another decision's verdict. Its provenance traces it to its source: authority, authorizedBy and authorizedAt, version (immutably, through definitionDigest), and sourceProvisions, interpretation and reviews as its authority requires. All of these are copied into the provenance leaf of every obligation node.",
+      "type": "object",
+      "required": [
+        "@context",
+        "id",
+        "type",
+        "obligationType",
+        "version",
+        "authority",
+        "authorizedBy",
+        "inputs",
+        "method"
+      ],
+      "properties": {
+        "@context": {
+          "const": [
+            "https://www.w3.org/ns/credentials/v2",
+            "https://w3id.org/amma/v0.7"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/Uri"
+        },
+        "type": {
+          "const": "ObligationDefinition"
+        },
+        "obligationType": {
+          "$ref": "#/$defs/Uri",
+          "description": "Registry type URI."
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "description": "Short human-readable title."
+        },
+        "authority": {
+          "$ref": "#/$defs/Authority"
+        },
+        "authorizedBy": {
+          "$ref": "#/$defs/Uri",
+          "description": "Who authorized this definition. For law, regulation, budget and policy, an authority identifier (public; an organization, office or role, never a natural person). For a personal-rule, mandate or contract it may instead be a party identifier, which is opaque. Recorded in the provenance leaf."
+        },
+        "authorizingOperator": {
+          "$ref": "#/$defs/Uri",
+          "description": "The operator that represents the authorizing entity."
+        },
+        "authorizedAt": {
+          "$ref": "#/$defs/DateTimeStamp"
+        },
+        "sourceProvisions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/SourceProvision"
+          },
+          "description": "The provisions the obligation gives effect to. REQUIRED for law, regulation, budget, policy and contract."
+        },
+        "interpretation": {
+          "$ref": "#/$defs/Interpretation",
+          "description": "How the definition reads its provisions. REQUIRED for law and regulation."
+        },
+        "reviews": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Review"
+          },
+          "description": "Who reviewed the definition before it was approved, by office. REQUIRED for law and regulation."
+        },
+        "jurisdiction": {
+          "$ref": "#/$defs/JurisdictionCode"
+        },
+        "appliesWhen": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384,
+          "description": "A CEL expression under the AMMA CEL profile, evaluated with the single variable transaction (amma.v0_7.TransactionDescriptor). It MUST type-check to bool. The definition applies to an action when it evaluates to true; absent means it always applies. Being part of the definition, it is pinned by definitionDigest."
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ObligationInput"
+          }
+        },
+        "method": {
+          "type": "object",
+          "required": [
+            "methodDigest"
+          ],
+          "description": "The rule logic: a CEL expression under the AMMA CEL profile that MUST type-check to amma.v0_7.Result. CEL is the only method language, so no language is named.",
+          "properties": {
+            "methodDigest": {
+              "$ref": "#/$defs/Digest",
+              "description": "Digest of the UTF-8 bytes of the CEL source exactly as published (at most 16384 bytes)."
+            },
+            "methodUri": {
+              "$ref": "#/$defs/Uri",
+              "description": "Where the CEL source can be fetched. Evidence lookup also returns it."
+            }
+          },
+          "additionalProperties": false
+        },
+        "caveatCodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/CaveatDeclaration"
+          },
+          "description": "Every caveat code the method may emit, each with its disclosure class (confidential by default), sorted by code with no code twice. A method that emits any other code, emits a caveat when caveatCodes is absent, or emits a code whose prefix does not allow the verdict, produces a method error."
+        },
+        "effectiveFrom": {
+          "$ref": "#/$defs/DateTimeStamp"
+        },
+        "effectiveUntil": {
+          "$ref": "#/$defs/DateTimeStamp"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "authority": {
+                "enum": [
+                  "law",
+                  "regulation"
+                ]
+              }
+            },
+            "required": [
+              "authority"
+            ]
+          },
+          "then": {
+            "required": [
+              "sourceProvisions",
+              "interpretation",
+              "reviews"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "authority": {
+                "enum": [
+                  "budget",
+                  "policy",
+                  "contract"
+                ]
+              }
+            },
+            "required": [
+              "authority"
+            ]
+          },
+          "then": {
+            "required": [
+              "sourceProvisions"
+            ]
+          }
+        }
+      ]
+    },
+    "MethodSource": {
+      "type": "object",
+      "required": [
+        "methodDigest",
+        "expression"
+      ],
+      "description": "A CEL method source returned by evidence lookup, so a decision can be re-evaluated offline. The digest of the UTF-8 bytes of expression MUST equal methodDigest.",
+      "properties": {
+        "methodDigest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "expression": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384,
+          "description": "The CEL source of the method, exactly as published."
+        }
+      },
+      "additionalProperties": false
+    },
+    "EvidenceTreeNode": {
+      "title": "Evidence Tree Node",
+      "description": "A node of a decision's evidence tree, built once when the decision is made and never extended. Leaf hash: H(0x00 || JCS({leafType, content})). Internal node hash: H(0x01 || JCS({nodeType, label, childHashes})) where childHashes are sorted by byte value of their decoded multihash. The root node has exactly two children: the inputs branch and the obligations branch. The content of each leafType is fixed below so that any implementation reproduces the same hashes.",
+      "type": "object",
+      "required": [
+        "nodeHash"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "nodeType",
+            "childHashes"
+          ],
+          "not": {
+            "required": [
+              "leafType"
+            ]
+          }
+        },
+        {
+          "required": [
+            "leafType",
+            "content"
+          ],
+          "not": {
+            "required": [
+              "nodeType"
+            ]
+          }
+        }
+      ],
+      "properties": {
+        "nodeHash": {
+          "$ref": "#/$defs/Digest"
+        },
+        "nodeType": {
+          "type": "string",
+          "enum": [
+            "root",
+            "inputs-branch",
+            "obligations-branch",
+            "group",
+            "obligation"
+          ],
+          "description": "Internal node types. A group node gathers obligations, for example all obligations of one jurisdiction. An obligation node joins one obligation-evaluation leaf and its provenance leaf."
+        },
+        "label": {
+          "type": "string",
+          "description": "Deterministic label: the jurisdiction code or group name for a group node, the obligationType for an obligation node, and the nodeType for other nodes."
+        },
+        "childHashes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Digest"
+          },
+          "description": "At least one child, except that an obligations-branch has none when no obligation was evaluated (a malformed request). The root always has exactly two: the inputs branch and the obligations branch."
+        },
+        "leafType": {
+          "type": "string",
+          "enum": [
+            "transaction-input",
+            "code-list-input",
+            "mandate-input",
+            "delegation-input",
+            "party-data-input",
+            "reference-input",
+            "registry-input",
+            "dataset-input",
+            "jurisdiction-group-input",
+            "obligation-evaluation",
+            "provenance",
+            "withheld-caveats"
+          ],
+          "description": "Input leaves sit under the inputs branch. Each obligation node has exactly five leaves: its obligation-evaluation leaf, its provenance leaf, and one withheld-caveats leaf for each of restricted, confidential and internal, present even when empty so that nothing reveals whether caveats were withheld."
+        },
+        "content": {
+          "type": "object",
+          "description": "The leaf content that is hashed. MUST NOT contain PII."
+        },
+        "disclosureClass": {
+          "$ref": "#/$defs/DisclosureClass",
+          "description": "Who may receive this node's content in a lookup; others receive its nodeHash only. Not part of the hash, except that a withheld-caveats leaf also states its class in its content. Secrets such as PINs and voucher numbers MUST never appear in any class."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "leafType": {
+                "const": "transaction-input"
+              }
+            },
+            "required": [
+              "leafType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "actionHash",
+                      "requestedAt",
+                      "transactionDescriptor"
+                    ],
+                    "properties": {
+                      "actionHash": {
+                        "$ref": "#/$defs/Digest"
+                      },
+                      "requestedAt": {
+                        "$ref": "#/$defs/CanonicalTimestamp"
+                      },
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "human-present",
+                          "human-not-present"
+                        ],
+                        "description": "Presence of a human approver, using AP2's terms."
+                      },
+                      "initiation": {
+                        "type": "string",
+                        "enum": [
+                          "human",
+                          "agent",
+                          "scheduled",
+                          "batch"
+                        ]
+                      },
+                      "approval": {
+                        "type": "string",
+                        "enum": [
+                          "human",
+                          "policy-automated",
+                          "dual-control"
+                        ]
+                      },
+                      "initiator": {
+                        "$ref": "#/$defs/Actor"
+                      },
+                      "transactionDescriptor": {
+                        "$ref": "#/$defs/TransactionDescriptor"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "rawRequestDigest"
+                    ],
+                    "properties": {
+                      "rawRequestDigest": {
+                        "$ref": "#/$defs/Digest"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "leafType": {
+                "const": "code-list-input"
+              }
+            },
+            "required": [
+              "leafType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "type": "object",
+                "required": [
+                  "listType",
+                  "digest"
+                ],
+                "properties": {
+                  "listType": {
+                    "$ref": "#/$defs/CodeListType"
+                  },
+                  "digest": {
+                    "$ref": "#/$defs/Digest"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "leafType": {
+                "const": "party-data-input"
+              }
+            },
+            "required": [
+              "leafType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "type": "object",
+                "required": [
+                  "attestationId",
+                  "attestationDigest",
+                  "issuer"
+                ],
+                "properties": {
+                  "attestationId": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "attestationDigest": {
+                    "$ref": "#/$defs/Digest"
+                  },
+                  "issuer": {
+                    "$ref": "#/$defs/Uri"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "leafType": {
+                "const": "mandate-input"
+              }
+            },
+            "required": [
+              "leafType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "type": "object",
+                "required": [
+                  "mandates"
+                ],
+                "properties": {
+                  "mandates": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/MandateReference"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "leafType": {
+                "const": "delegation-input"
+              }
+            },
+            "required": [
+              "leafType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "type": "object",
+                "required": [
+                  "delegationChain"
+                ],
+                "properties": {
+                  "delegationChain": {
+                    "$ref": "#/$defs/DelegationChain"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "leafType": {
+                "const": "reference-input"
+              }
+            },
+            "required": [
+              "leafType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "type": "object",
+                "required": [
+                  "references"
+                ],
+                "properties": {
+                  "references": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/Reference"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "leafType": {
+                "const": "registry-input"
+              }
+            },
+            "required": [
+              "leafType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "type": "object",
+                "required": [
+                  "key",
+                  "valueType",
+                  "valueDigest",
+                  "value"
+                ],
+                "properties": {
+                  "key": {
+                    "$ref": "#/$defs/Label"
+                  },
+                  "valueType": {
+                    "$ref": "#/$defs/ValueType"
+                  },
+                  "valueDigest": {
+                    "$ref": "#/$defs/Digest"
+                  },
+                  "value": {}
+                },
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/TypedValueRules"
+                  }
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "leafType": {
+                "const": "obligation-evaluation"
+              }
+            },
+            "required": [
+              "leafType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "type": "object",
+                "required": [
+                  "obligationType",
+                  "definitionDigest",
+                  "methodDigest",
+                  "obligationVerdict"
+                ],
+                "properties": {
+                  "obligationType": {
+                    "$ref": "#/$defs/Uri"
+                  },
+                  "definitionDigest": {
+                    "$ref": "#/$defs/Digest"
+                  },
+                  "methodDigest": {
+                    "$ref": "#/$defs/Digest"
+                  },
+                  "obligationVerdict": {
+                    "$ref": "#/$defs/Verdict"
+                  },
+                  "caveats": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/$defs/Caveat"
+                    }
+                  },
+                  "reasonCodes": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/$defs/ReasonCode"
+                    }
+                  },
+                  "errorKind": {
+                    "$ref": "#/$defs/ErrorKind"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "leafType": {
+                "const": "provenance"
+              }
+            },
+            "required": [
+              "leafType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "type": "object",
+                "required": [
+                  "definitionId",
+                  "authority",
+                  "authorizedBy",
+                  "version"
+                ],
+                "properties": {
+                  "definitionId": {
+                    "$ref": "#/$defs/Uri"
+                  },
+                  "authority": {
+                    "$ref": "#/$defs/Authority"
+                  },
+                  "authorizedBy": {
+                    "$ref": "#/$defs/Uri"
+                  },
+                  "authorizedAt": {
+                    "$ref": "#/$defs/DateTimeStamp"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "mandateIssuer": {
+                    "$ref": "#/$defs/Uri"
+                  },
+                  "sourceProvisions": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/$defs/SourceProvision"
+                    }
+                  },
+                  "interpretation": {
+                    "$ref": "#/$defs/Interpretation"
+                  },
+                  "reviews": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/$defs/Review"
+                    }
+                  }
+                },
+                "additionalProperties": false,
+                "description": "The definition's provenance, copied exactly from it: definitionId (its id), authority, authorizedBy, version, and when present authorizedAt, mandateIssuer, sourceProvisions, interpretation and reviews. Every member is public; a review's reviewer is named only by office, with the person behind it committed by reviewRecordDigest."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "leafType": {
+                "const": "dataset-input"
+              }
+            },
+            "required": [
+              "leafType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "type": "object",
+                "required": [
+                  "datasetKey",
+                  "digest"
+                ],
+                "properties": {
+                  "datasetKey": {
+                    "$ref": "#/$defs/Label"
+                  },
+                  "digest": {
+                    "$ref": "#/$defs/Digest"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "leafType": {
+                "const": "jurisdiction-group-input"
+              }
+            },
+            "required": [
+              "leafType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "$ref": "#/$defs/JurisdictionGroup"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "leafType": {
+                "const": "withheld-caveats"
+              }
+            },
+            "required": [
+              "leafType"
+            ]
+          },
+          "then": {
+            "properties": {
+              "disclosureClass": {
+                "enum": [
+                  "restricted",
+                  "confidential",
+                  "internal"
+                ]
+              },
+              "content": {
+                "type": "object",
+                "required": [
+                  "disclosureClass",
+                  "salt",
+                  "caveats"
+                ],
+                "description": "The obligation's caveats of one non-public class. The salt (at least 16 random bytes, base64url) makes the leaf hash reveal nothing, even when caveats is empty.",
+                "properties": {
+                  "disclosureClass": {
+                    "enum": [
+                      "restricted",
+                      "confidential",
+                      "internal"
+                    ]
+                  },
+                  "salt": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{22,}$"
+                  },
+                  "caveats": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "caveat"
+                      ],
+                      "properties": {
+                        "caveat": {
+                          "$ref": "#/$defs/Caveat"
+                        },
+                        "recipients": {
+                          "type": "array",
+                          "minItems": 1,
+                          "items": {
+                            "$ref": "#/$defs/Uri"
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "PartyDataAttestation": {
+      "title": "AMMA Party Data Attestation",
+      "description": "A Verifiable Credential in which a party's home operator supplies data about that party: values it calculates from the party's history, and values that rest on outside evidence it obtained (for example a verification service's response). An attestation with actionHash is bound to one action; one without actionHash is reusable by any action of the party whose requestedAt lies within [validFrom, validUntil]. Values computed for a particular action (running totals, counts in a cycle) MUST be in an action-bound attestation. Other operators cross-check it against their shared history; on audit, the home operator's retained log MUST reconstruct each value deterministically, and the party-data evidence behind each evidenceDigest MUST be retrievable for the retention period.",
+      "type": "object",
+      "required": [
+        "@context",
+        "id",
+        "type",
+        "issuer",
+        "validFrom",
+        "credentialSubject",
+        "proof"
+      ],
+      "if": {
+        "properties": {
+          "credentialSubject": {
+            "not": {
+              "required": [
+                "actionHash"
+              ]
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "validUntil"
+        ]
+      },
+      "properties": {
+        "@context": {
+          "const": [
+            "https://www.w3.org/ns/credentials/v2",
+            "https://w3id.org/amma/v0.7"
+          ],
+          "description": "Exactly the VC v2 context followed by the AMMA v0.7 context. AMMA allows no extension contexts."
+        },
+        "id": {
+          "type": "string",
+          "format": "uri"
+        },
+        "type": {
+          "type": "array",
+          "allOf": [
+            {
+              "contains": {
+                "const": "VerifiableCredential"
+              }
+            },
+            {
+              "contains": {
+                "const": "PartyDataAttestation"
+              }
+            }
+          ]
+        },
+        "issuer": {
+          "$ref": "#/$defs/Uri",
+          "description": "The party's home operator."
+        },
+        "validFrom": {
+          "$ref": "#/$defs/DateTimeStamp"
+        },
+        "validUntil": {
+          "$ref": "#/$defs/DateTimeStamp"
+        },
+        "credentialSubject": {
+          "type": "object",
+          "required": [
+            "id",
+            "partyData",
+            "historyTreeHead"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/Uri",
+              "description": "The party identifier."
+            },
+            "actionHash": {
+              "$ref": "#/$defs/Digest",
+              "description": "The action these values were computed for. Absent for a reusable attestation."
+            },
+            "partyData": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/PartyDataItem"
+              }
+            },
+            "historyTreeHead": {
+              "$ref": "#/$defs/SignedTreeHead",
+              "description": "The home operator's log state the values were computed from, so the computation can be reconstructed on audit."
+            }
+          },
+          "additionalProperties": false
+        },
+        "proof": {
+          "$ref": "#/$defs/DataIntegrityProof"
+        }
+      },
+      "additionalProperties": false
+    },
+    "NetworkConfiguration": {
+      "title": "AMMA Network Configuration",
+      "description": "The network's synchronized configuration: its trust list and deny list, and the code lists, datasets and jurisdiction groups that every operator uses. The trustList defines what \"all peers\" means. A standalone operator publishes its own configuration, with itself as the only trusted operator.",
+      "type": "object",
+      "required": [
+        "configurationVersion",
+        "issuedAt",
+        "effectiveFrom",
+        "trustList",
+        "denyList",
+        "configurationDigest"
+      ],
+      "properties": {
+        "configurationVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Monotonically increasing version."
+        },
+        "issuedAt": {
+          "$ref": "#/$defs/DateTimeStamp"
+        },
+        "effectiveFrom": {
+          "$ref": "#/$defs/DateTimeStamp",
+          "description": "The time from which this configuration is in force. An operator evaluates a request under the configuration with the latest effectiveFrom at or before the request's requestedAt. effectiveFrom increases strictly with configurationVersion."
+        },
+        "trustList": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Uri"
+          },
+          "uniqueItems": true,
+          "description": "Operators on the network, sorted by code point."
+        },
+        "denyList": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Uri"
+          },
+          "uniqueItems": true,
+          "description": "Operators excluded from the network, sorted by code point."
+        },
+        "codeLists": {
+          "$ref": "#/$defs/CodeListReferences",
+          "description": "The network's code lists, where they differ from the defaults. An action's own codeLists take precedence."
+        },
+        "datasets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/DatasetReference"
+          },
+          "description": "The datasets in force, sorted by datasetKey, each key at most once. Only the network configuration names datasets."
+        },
+        "jurisdictionGroups": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/JurisdictionGroup"
+          },
+          "description": "The network's jurisdiction groups, sorted by name, each name at most once. There are no default groups."
+        },
+        "configurationDigest": {
+          "$ref": "#/$defs/Digest",
+          "description": "Digest of JCS({configurationVersion, effectiveFrom, trustList, denyList, codeLists, datasets, jurisdictionGroups}), with absent members omitted."
+        },
+        "messageSignature": {
+          "$ref": "#/$defs/MessageSignature"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PartyDataEvidence": {
+      "title": "AMMA Party-Data Evidence",
+      "description": "The raw evidence behind one party data item's evidenceDigest (a salted commitment), retained by the attesting home operator and released only as confidential content to an authorized requester. A verifier checks that the digest of salt || evidence equals the item's evidenceDigest. It may contain personal data and MUST NOT appear in any evidence tree node.",
+      "type": "object",
+      "required": [
+        "attestationId",
+        "key",
+        "salt",
+        "evidenceMediaType",
+        "evidence"
+      ],
+      "properties": {
+        "attestationId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "key": {
+          "$ref": "#/$defs/Label"
+        },
+        "salt": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{22,}$",
+          "description": "At least 16 bytes, base64url without padding."
+        },
+        "evidenceMediaType": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The media type of the evidence as received, for example application/json or application/jose."
+        },
+        "evidence": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]*$",
+          "description": "The evidence bytes exactly as received (for a signed response, the signed bytes), base64url without padding."
+        }
+      },
+      "additionalProperties": false
+    },
+    "PartyDataItem": {
+      "type": "object",
+      "required": [
+        "key",
+        "valueType",
+        "value"
+      ],
+      "description": "One party data value: the key and valueType a definition's party-data input names, and the value in its canonical JSON form. A value that rests on outside evidence (party-data evidence) also carries when it was observed (asOf), a salted commitment to the raw evidence (evidenceDigest) and which source and check it came from (evidenceSource). The raw evidence is never included.",
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/Label"
+        },
+        "valueType": {
+          "$ref": "#/$defs/ValueType"
+        },
+        "value": {},
+        "asOf": {
+          "$ref": "#/$defs/CanonicalTimestamp",
+          "description": "When the value was observed or computed. A method binds it with field asOf."
+        },
+        "evidenceDigest": {
+          "$ref": "#/$defs/Digest",
+          "description": "Salted commitment to the raw party-data evidence: the digest of salt || evidence, where salt is at least 16 random bytes and evidence is the evidence bytes exactly as received. The attesting operator retains salt and evidence (see PartyDataEvidence)."
+        },
+        "evidenceSource": {
+          "$ref": "#/$defs/Label",
+          "description": "The source and check the value came from, a label, for example example:proof-of-life."
+        },
+        "aggregation": {
+          "type": "string",
+          "enum": [
+            "identifier",
+            "customer"
+          ],
+          "default": "identifier",
+          "description": "What the value covers. identifier (the default): only the party identifier the attestation names. customer: every identifier the home operator holds for the same customer, combined without disclosing which identifiers they are or that they are linked. No value ever combines identifiers held by different home operators."
+        }
+      },
+      "dependentRequired": {
+        "evidenceDigest": [
+          "evidenceSource"
+        ]
+      },
+      "allOf": [
+        {
+          "$ref": "#/$defs/TypedValueRules"
+        }
+      ],
+      "additionalProperties": false
+    },
+    "Rate": {
+      "title": "Exchange rate",
+      "description": "An exchange rate: num/den units of the quote currency per unit of the base currency, as exact positive integers (for example USD to KES at 129.45 is {base: USD, quote: KES, num: 12945, den: 100}). A rate is party data from the home operator that applies it; each obligation that converts reads it as an input, so the rate used is in that obligation's evidence. base and quote MUST differ and MUST be in the effective currency code list; num and den are positive int64 values (range checked by the processor).",
+      "type": "object",
+      "required": [
+        "base",
+        "quote",
+        "num",
+        "den"
+      ],
+      "properties": {
+        "base": {
+          "$ref": "#/$defs/CurrencyCode"
+        },
+        "quote": {
+          "$ref": "#/$defs/CurrencyCode"
+        },
+        "num": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,18}$"
+        },
+        "den": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,18}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "CaveatCode": {
+      "type": "string",
+      "pattern": "^(fail|duty|review|info):[A-Za-z0-9][A-Za-z0-9_.:/-]{0,120}$",
+      "description": "A caveat code: a label with a required prefix that fixes the verdicts it may appear with. fail: only with NOT_MET; review: only with MET; duty: and info: with either. The set of prefixes is an enumeration: adding one needs a new version of AMMA. fail:unspecified is reserved: the evaluating operator adds it, publicly, to every NOT_MET obligation that has no public fail: caveat, and no definition may declare it."
+    },
+    "DisclosureClass": {
+      "type": "string",
+      "enum": [
+        "public",
+        "restricted",
+        "confidential",
+        "internal"
+      ],
+      "description": "Who may receive content. public: anyone who can read the artifact. restricted: only the requesters a definition names, and auditors. confidential: any requester authorized for confidential content, and auditors. internal: only auditors of the issuing operator; never released by evidence lookup."
+    },
+    "CaveatDeclaration": {
+      "type": "object",
+      "required": [
+        "code"
+      ],
+      "description": "One caveat code a method may emit, with its disclosure class. A caveat is confidential unless its declaration says otherwise. Being part of the definition, declarations are pinned by definitionDigest, so a method cannot change who sees its caveats.",
+      "properties": {
+        "code": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/CaveatCode"
+            },
+            {
+              "not": {
+                "const": "fail:unspecified"
+              }
+            }
+          ]
+        },
+        "disclosureClass": {
+          "$ref": "#/$defs/DisclosureClass",
+          "default": "confidential"
+        },
+        "recipients": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/AuthorityIdentifier"
+          },
+          "description": "For restricted only, and required there: the requesters that may receive the caveat, for example the financial intelligence unit of the jurisdiction."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "disclosureClass": {
+                "const": "restricted"
+              }
+            },
+            "required": [
+              "disclosureClass"
+            ]
+          },
+          "then": {
+            "required": [
+              "recipients"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "recipients"
+              ]
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "Dataset": {
+      "title": "AMMA Dataset",
+      "description": "Reference data that changes faster than obligation definitions, such as a sanctions list edition or a program's current caps. A dataset is identified by the digest of its JCS form and is used only when the network configuration names it under its datasetKey. It has no default. It is usable for an action only if the action's requestedAt lies within [asOf, validUntil].",
+      "type": "object",
+      "required": [
+        "@context",
+        "type",
+        "datasetKey",
+        "publisher",
+        "asOf",
+        "validUntil",
+        "valueType",
+        "value"
+      ],
+      "properties": {
+        "@context": {
+          "const": [
+            "https://www.w3.org/ns/credentials/v2",
+            "https://w3id.org/amma/v0.7"
+          ]
+        },
+        "type": {
+          "const": "Dataset"
+        },
+        "datasetKey": {
+          "$ref": "#/$defs/Label"
+        },
+        "publisher": {
+          "$ref": "#/$defs/AuthorityIdentifier"
+        },
+        "asOf": {
+          "$ref": "#/$defs/CanonicalTimestamp"
+        },
+        "validUntil": {
+          "$ref": "#/$defs/CanonicalTimestamp"
+        },
+        "valueType": {
+          "$ref": "#/$defs/ValueType"
+        },
+        "value": {}
+      },
+      "allOf": [
+        {
+          "$ref": "#/$defs/TypedValueRules"
+        }
+      ],
+      "additionalProperties": false
+    },
+    "DatasetReference": {
+      "type": "object",
+      "required": [
+        "datasetKey",
+        "digest"
+      ],
+      "properties": {
+        "datasetKey": {
+          "$ref": "#/$defs/Label"
+        },
+        "digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "datasetUri": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "additionalProperties": false
+    },
+    "JurisdictionGroup": {
+      "type": "object",
+      "required": [
+        "name",
+        "members"
+      ],
+      "description": "A named group of countries defined by the network, for example the members of a customs union or a regulatory area. Methods test membership with amma.inGroup.",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/Label",
+          "description": "The group's name, for example eu or eac. It MUST NOT equal a code in the effective country list."
+        },
+        "members": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "description": "Country codes from the effective country list, sorted by code point."
+        }
+      },
+      "additionalProperties": false
+    },
+    "ErrorKind": {
+      "type": "string",
+      "enum": [
+        "funds-range",
+        "scale-range",
+        "int-range",
+        "size-range",
+        "funds-invalid",
+        "currency-mismatch",
+        "currency-not-listed",
+        "rate-invalid",
+        "ratio-invalid",
+        "jurisdiction-invalid",
+        "result-invalid",
+        "cel-error"
+      ],
+      "description": "What kind of evaluation error made an obligation UNDETERMINED. funds-range, scale-range, int-range and size-range are AMMA's structural limits and go with limit-exceeded; every other kind goes with method-error. Recorded for diagnosis; quorum and Quorum Presentations compare reason codes, not error kinds."
+    },
+    "Authority": {
+      "type": "string",
+      "enum": [
+        "law",
+        "regulation",
+        "contract",
+        "mandate",
+        "budget",
+        "policy",
+        "personal-rule"
+      ],
+      "description": "Source of an obligation. It decides which provenance members a definition must carry: law and regulation need sourceProvisions, interpretation and reviews; budget, policy and contract need sourceProvisions; mandate and personal-rule need none."
+    },
+    "AuthorityIdentifier": {
+      "$ref": "#/$defs/Uri",
+      "description": "A public identifier of an organization, office or role, such as a regulator, a ministry's legal office or a program office: authorizedBy (except where it names a party), reviewedBy, a caveat's recipients and a dataset's publisher. Unlike a party identifier it is meant to be nameable, so that every obligation can be traced to who stands behind it. It MUST NOT identify a natural person."
+    },
+    "SourceProvision": {
+      "type": "object",
+      "required": [
+        "citation"
+      ],
+      "description": "The provision an obligation gives effect to: a citation that a reader can find, such as an article of a regulation, a recommendation, a contract clause or a budget line, and optionally where its text is published.",
+      "properties": {
+        "citation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "The citation as the source states it, for example \"FATF Recommendation 16\". No PII."
+        },
+        "uri": {
+          "$ref": "#/$defs/Uri",
+          "description": "Where the provision's text is published."
+        }
+      },
+      "additionalProperties": false
+    },
+    "Interpretation": {
+      "type": "object",
+      "required": [
+        "digest"
+      ],
+      "description": "How the definition reads its source provisions: the digest of the interpretation document's bytes exactly as published, where it is published, and optionally a short note. The digest pins the interpretation the method implements.",
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "uri": {
+          "$ref": "#/$defs/Uri"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "A short summary for readers. No PII."
+        }
+      },
+      "additionalProperties": false
+    },
+    "Review": {
+      "type": "object",
+      "required": [
+        "reviewedBy",
+        "reviewedAt"
+      ],
+      "description": "One review of the definition before it was approved: the reviewing office, when, and optionally a salted commitment to the review record, which names the person who carried it out and is retained by the registry.",
+      "properties": {
+        "reviewedBy": {
+          "$ref": "#/$defs/AuthorityIdentifier"
+        },
+        "reviewedAt": {
+          "$ref": "#/$defs/DateTimeStamp"
+        },
+        "reviewRecordDigest": {
+          "$ref": "#/$defs/Digest",
+          "description": "Digest of salt || record, where salt is at least 16 fresh random bytes and record is the review record's bytes (ReviewRecord)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "ReviewRecord": {
+      "title": "AMMA Review Record",
+      "description": "The record behind one review's reviewRecordDigest, retained by the registry that publishes the definition and released only to auditors and to requesters authorized for confidential content. A verifier checks that the digest of salt || record equals reviewRecordDigest. It may name a natural person and MUST NOT appear in any evidence tree node.",
+      "type": "object",
+      "required": [
+        "definitionId",
+        "reviewedBy",
+        "salt",
+        "recordMediaType",
+        "record"
+      ],
+      "properties": {
+        "definitionId": {
+          "$ref": "#/$defs/Uri"
+        },
+        "reviewedBy": {
+          "$ref": "#/$defs/AuthorityIdentifier"
+        },
+        "salt": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{22,}$",
+          "description": "At least 16 bytes, base64url without padding."
+        },
+        "recordMediaType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]*$",
+          "description": "The record's bytes, base64url without padding."
+        }
+      },
+      "additionalProperties": false
+    },
+    "InterpretationDocument": {
+      "title": "AMMA Interpretation Document",
+      "description": "The published interpretation behind an obligation definition's interpretation.digest: its bytes exactly as published. It is public; a verifier checks that the digest of the bytes equals interpretation.digest.",
+      "type": "object",
+      "required": [
+        "digest",
+        "mediaType",
+        "document"
+      ],
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "mediaType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "document": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]*$",
+          "description": "The document's bytes, base64url without padding."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

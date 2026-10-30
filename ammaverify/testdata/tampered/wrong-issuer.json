@@ -1,0 +1,146 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://w3id.org/amma/v0.7"
+  ],
+  "id": "urn:uuid:9d2c4b6e-0a1f-4e7b-8c3d-1f2e3a4b5c6d",
+  "type": [
+    "VerifiableCredential",
+    "DecisionArtifact"
+  ],
+  "issuer": "https://assurance-two.example/amma",
+  "validFrom": "2026-10-12T14:00:01Z",
+  "validUntil": "2026-10-12T14:15:00Z",
+  "credentialSchema": {
+    "id": "https://w3id.org/amma/v0.7/decision-artifact.json",
+    "type": "JsonSchema"
+  },
+  "credentialSubject": {
+    "verdict": "MET_WITH_CAVEATS",
+    "caveats": [
+      {
+        "obligationType": "https://registry.example/amma/types/program-amount-cap",
+        "code": "info:approaching-program-cap",
+        "message": "Within 10% of the program cap. Check the amount before the next cycle.",
+        "parameters": {
+          "capAmount": "3000",
+          "code": "KES",
+          "thresholdPercent": "90"
+        }
+      }
+    ],
+    "actionHash": "uEiByEW3d2bhVxhx1d7XD4Qr4TqXIF4NyNwEZ8ShawqjBSw",
+    "rootHash": "uEiBE4R7ottvqk1_lZBUD51ecr-zuO-DaSgyQfXbZ1hAS7w",
+    "inputsHash": "uEiBQ72oEv_rSdj-4ZxTC2Rr3rQ26EZTJlj0DftV2leGSZg",
+    "obligationsHash": "uEiDRIhqYsKZyn15RfO6uOY7YPzMBMGZSmzYdNlsV8WuQXw",
+    "nonce": "uN8WrKpg8XNb9Wh_QuWlHbw",
+    "correlationId": "urn:uuid:5b0f6f8e-1f7a-4d1e-9a6b-0c2d5e7f9a31",
+    "requestedAt": "2026-10-12T14:00:00Z",
+    "evaluationTimestamp": "2026-10-12T14:00:01Z",
+    "timeSource": "operator-log",
+    "conformanceLevel": "networked",
+    "mode": "human-present",
+    "initiation": "batch",
+    "approval": "dual-control",
+    "initiator": {
+      "id": "urn:amma:actor:ke-moh-officer-0031",
+      "actorType": "person",
+      "role": "approver",
+      "actingFor": "urn:amma:party:7c1e0d2a9b"
+    },
+    "operatorRole": "independent",
+    "presentingOperator": "https://treasury-bank.example/amma",
+    "jurisdictions": [
+      "KE"
+    ],
+    "transactionDescriptor": {
+      "amount": {
+        "amount": "2850",
+        "fraction": "50",
+        "scale": 2,
+        "code": "KES"
+      },
+      "sender": {
+        "id": "urn:amma:party:7c1e0d2a9b",
+        "homeOperator": "https://treasury-bank.example/amma",
+        "jurisdictions": [
+          "KE"
+        ]
+      },
+      "receiver": {
+        "id": "urn:amma:party:f30b8e61d4",
+        "homeOperator": "https://mobile-money.example/amma",
+        "jurisdictions": [
+          "KE"
+        ]
+      },
+      "rail": "MOBILE-MONEY",
+      "flowType": "G2P",
+      "sector": "government",
+      "memo": "Cash transfer program, cycle 2026-10"
+    },
+    "obligationsEvaluated": [
+      {
+        "obligationType": "https://registry.example/amma/types/beneficiary-eligibility",
+        "obligationVersion": "2026-09-01",
+        "definitionDigest": "uEiBKTxeySMTOGOa5ckPVHAduxIoVavJSabdwOsX2zNRB6Q",
+        "obligationVerdict": "MET",
+        "nodeHash": "uEiC2zK8LTKSNQ8KeGXOT6lTktDd5_T6ICvZ6KIZDq_D40A",
+        "jurisdiction": "KE"
+      },
+      {
+        "obligationType": "https://registry.example/amma/types/beneficiary-proof-of-life-check",
+        "obligationVersion": "2026-09-01",
+        "definitionDigest": "uEiB4wnuVyKAu1vGtnV7LlOTggcTAouCXnHuj-m24-d59JQ",
+        "obligationVerdict": "MET",
+        "nodeHash": "uEiC2k_5GjNlbfxpD2j2LQsiIxFppjD0Qnc4MyQp9IhYtBg"
+      },
+      {
+        "obligationType": "https://registry.example/amma/types/duplicate-payment-check",
+        "obligationVersion": "2026-09-01",
+        "definitionDigest": "uEiB2bjCkWT2S_xzd2ueWBVia4EFtcL4ImxipJY3HEdzx1g",
+        "obligationVerdict": "MET",
+        "nodeHash": "uEiDE_slOg3qchvlIvD8nas3lV28xpUSTctEYwDSV-j_56g"
+      },
+      {
+        "obligationType": "https://registry.example/amma/types/program-amount-cap",
+        "obligationVersion": "2026-09-01",
+        "definitionDigest": "uEiD5EsirMfu0lzhSbZYqhR3d3JVSAmMnbIoabxHjHyJkeg",
+        "obligationVerdict": "MET_WITH_CAVEATS",
+        "nodeHash": "uEiBW4X4T6sTH7tv2DQOLeSLA6lWyV5eMPgqvCIDnA_IE7g",
+        "jurisdiction": "KE",
+        "caveats": [
+          {
+            "obligationType": "https://registry.example/amma/types/program-amount-cap",
+            "code": "info:approaching-program-cap",
+            "message": "Within 10% of the program cap. Check the amount before the next cycle.",
+            "parameters": {
+              "capAmount": "3000",
+              "code": "KES",
+              "thresholdPercent": "90"
+            }
+          }
+        ]
+      }
+    ],
+    "references": [
+      {
+        "referenceType": "govstack:batchId",
+        "value": "BATCH-2026-10-0042"
+      },
+      {
+        "referenceType": "govstack:instructionID",
+        "value": "INST-00000017"
+      }
+    ],
+    "configurationDigest": "uEiD2UGLz2wGosn8265Uf-xZx9DF6AoO4aSVAcl1IcEc_fg"
+  },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "eddsa-jcs-2022",
+    "created": "2026-10-12T14:00:01Z",
+    "verificationMethod": "https://assurance-one.example/amma#test-key-1",
+    "proofPurpose": "assertionMethod",
+    "proofValue": "z3ESq5NitX8V3TgcqMHZqQAusmM5kdEjcqtYTyRSWtct9mYLjRYKgJgBeTvbkyo6phuyrnN6oxkCNjqcDv9RZ8wNP"
+  }
+}
